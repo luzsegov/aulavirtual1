@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel de Docente - IFD Santa Clara</title>
+    <link rel="stylesheet" href="docente.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+
+    <header class="navbar">
+        <div class="nav-left">
+            <img src="logoifd.png" alt="Logo IFD" class="nav-logo">
+            <span class="nav-title">IFD - SANTA CLARA</span>
+        </div>
+        
+        <nav class="nav-center">
+            <a href="docente.html" class="nav-link active-link"><i class="fas fa-home"></i> Inicio</a>
+            
+            <div class="dropdown-academia">
+                <button class="nav-link btn-drop-academia" id="btn-academia">
+                    <i class="fas fa-graduation-cap"></i> Academia <i class="fas fa-chevron-down icon-flecha"></i>
+                </button>
+                <div class="dropdown-content-academia" id="menu-academia">
+                    <a href="calificaciones.html"><i class="fas fa-star"></i> Carga de Calificaciones</a>
+                </div>
+            </div>
+        </nav>
+
+        <div class="nav-right">
+            <div class="user-profile">
+                <img src="avatar.png" alt="Avatar" class="nav-avatar" id="avatar-btn">
+                <div class="dropdown-menu" id="profile-dropdown">
+                    <a href="perfild.html"><i class="fas fa-user-cog"></i> Mi Perfil</a>
+                    <a href="login.html" id="btnCerrarSesion"><i class="fas fa-sign-out-alt"></i> Salir</a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="main-container">
+        <div class="contenedor-centro-docente">
+            
+            <section class="tarjeta-docente-header">
+                <h1 class="page-title">Gestión de Clases</h1>
+                <h2 class="welcome-text" id="nombre-docente"></h2>                
+                
+                <div class="selector-materia-inline">
+                    <div class="input-group-inline">
+                        <label for="materia-select-docente">
+                            <i class="fas fa-book"></i> Seleccione Asignatura:
+                        </label>
+                        <select id="materia-select-docente" class="custom-select-docente">
+                            <option value="" disabled selected>Seleccione una materia...</option>
+                        </select>
+                    </div>
+                    <button id="btn-nueva-tarea" class="btn-primario-docente" disabled>
+                        <i class="fas fa-plus-circle"></i> Crear Nueva Tarea
+                    </button>
+                </div>
+
+                <div id="contenedor-clave-materia" class="hidden" style="margin-top: 15px; background: #f8fafc; padding: 12px 20px; border-radius: 6px; border-left: 4px solid #003366; display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+                    <div style="display: flex; align-items: center; gap: 8px; color: #334155;">
+                        <i class="fas fa-key" style="color: #003366;"></i>
+                        <span>Clave de inscripción para alumnos: </span>
+                        <strong id="texto-clave-seguridad" style="background: #e2e8f0; padding: 4px 10px; border-radius: 4px; font-family: monospace; font-size: 1.1rem; letter-spacing: 1px;">------</strong>
+                    </div>
+                    <button id="btn-editar-clave-materia" class="btn-secundario" style="padding: 6px 12px; font-size: 0.85rem; cursor: pointer; display: flex; align-items: center; gap: 5px;">
+                        <i class="fas fa-edit"></i> Modificar Clave
+                    </button>
+                </div>
+            </section>
+
+            <div id="sin-materia-alerta" class="no-courses-box">
+                <div class="no-courses-icon-wrapper">
+                    <i class="fas fa-chalkboard-teacher no-courses-icon"></i>
+                </div>
+            </div>
+
+            <section id="contenedor-tareas-seccion" class="contenedor-lista-tareas hidden">
+                <h3 class="section-subtitle"><i class="fas fa-folder-open"></i> Tareas e Instrumentos de Evaluación</h3>
+                <div id="lista-tareas-docente" class="grid-tareas"></div>
+            </section>
+
+        </div>
+    </main>
+
+    <div id="modal-tarea" class="modal-overlay hidden">
+        <div class="modal-content-tarea">
+            <div class="modal-header">
+                <h3 id="modal-titulo-accion">Configurar Nueva Tarea</h3>
+                <button id="btn-cerrar-modal" class="btn-close" type="button">&times;</button>
+            </div>
+            
+            <form id="form-tarea" class="form-tarea">
+                <div class="form-group">
+                    <label for="tarea-titulo">Título de la Tarea / Trabajo</label>
+                    <input type="text" id="tarea-titulo" required placeholder="Ej: Trabajo Práctico 1">
+                </div>
+
+                <div class="form-group">
+                    <label for="tarea-desc">Indicaciones / Consigna de Trabajo</label>
+                    <textarea id="tarea-desc" rows="3" placeholder="Pautas para los alumnos..."></textarea>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="tarea-fecha"><i class="fas fa-calendar-alt"></i> Fecha Límite</label>
+                        <input type="date" id="tarea-fecha" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="tarea-hora"><i class="fas fa-clock"></i> Hora Límite</label>
+                        <input type="time" id="tarea-hora" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Formatos de Entrega Permitidos</label>
+                    <div class="formatos-checkbox-grid">
+                        <label class="cb-label"><input type="checkbox" name="formato" value="PDF" checked> PDF (.pdf)</label>
+                        <label class="cb-label"><input type="checkbox" name="formato" value="DOCX" checked> Word (.docx)</label>
+                        <label class="cb-label"><input type="checkbox" name="formato" value="EXCEL"> Excel (.xlsx)</label>
+                        <label class="cb-label"><input type="checkbox" name="formato" value="PPT"> PowerPoint (.pptx)</label>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="tarea-visibilidad">Estado de Visibilidad</label>
+                    <select id="tarea-visibilidad" class="custom-select-docente">
+                        <option value="visible">Visible inmediatamente</option>
+                        <option value="oculto">Oculto (Borrador)</option>
+                    </select>
+                </div>
+
+                <div class="modal-actions-docente">
+                    <button type="button" id="btn-cancelar-tarea" class="btn-secundario">Cancelar</button>
+                    <button type="submit" class="btn-primario-docente">Guardar Tarea</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="modal-clave-materia-docente" class="modal-overlay hidden" style="position: fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); justify-content:center; align-items:center; z-index: 3000;">
+        <div style="background: white; padding: 25px; border-radius: 8px; width: 100%; max-width: 400px; box-shadow: 0 4px 20px rgba(0,0,0,0.15);">
+            <div style="display:flex; justify-content:between; align-items:center; margin-bottom: 15px; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px;">
+                <h3 style="margin:0; color:#003366;"><i class="fas fa-shield-alt"></i> Cambiar Clave de Acceso</h3>
+            </div>
+            <p style="font-size: 0.9rem; color: #64748b; margin-bottom: 15px;">Establecé la contraseña que los alumnos ingresarán en sus módulos para desbloquear esta materia.</p>
+            
+            <div class="form-group" style="margin-bottom: 20px;">
+                <label for="input-nueva-clave-materia" style="display:block; font-weight:600; margin-bottom:8px; color:#334155;">Nueva Clave de Seguridad:</label>
+                <input type="text" id="input-nueva-clave-materia" placeholder="Ej: Matematica2026" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:4px; font-size:1rem;">
+            </div>
+
+            <div style="display:flex; justify-content:flex-end; gap:10px;">
+                <button type="button" id="btn-cancelar-clave-docente" class="btn-secundario" style="padding:8px 16px; cursor:pointer;">Cancelar</button>
+                <button type="button" id="btn-guardar-clave-docente" class="btn-primario-docente" style="padding:8px 16px; cursor:pointer;">Actualizar Clave</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="docente.js"></script>
+</body>
+</html>

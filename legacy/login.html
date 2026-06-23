@@ -1,0 +1,172 @@
+<!DOCTYPE HTML>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Iniciar Sesión - IFD Santa Clara</title>
+    <link rel="stylesheet" href="login.css">
+    
+    <style>
+        .login-form-content h1, 
+        .login-form-content h2, 
+        .input-group label {
+            color: #ffffff !important;
+        }
+
+        /* --- Estilos para posicionar el ojito dentro del input --- */
+        .password-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+        .password-wrapper input {
+            width: 100%;
+            padding-right: 45px; /* Espacio para que el texto no se encime con el ojo */
+        }
+        .toggle-password {
+            position: absolute;
+            right: 15px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #a0aec0; /* Color gris claro inicial */
+        }
+        .toggle-password:hover {
+            color: #ffffff; /* Brilla al pasar el cursor */
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-visual">
+            <div class="overlay-gradient"></div>
+            <img src="logoifd.png" alt="Logo IFD Santa Clara" class="bg-logo">
+        </div>
+
+        <div class="login-form-section">
+            <div class="login-form-content">
+                <h1 class="brand-title">IFD</h1>
+                <h2 class="sub-brand">SANTA CLARA</h2>
+
+                <form id="loginForm">
+                    <div class="input-group">
+                        <label for="usuario">Cédula de Identidad</label>
+                        <input type="text" id="usuario" name="usuario" required autocomplete="off" placeholder="Ej. 1234567">
+                    </div>
+
+                    <div class="input-group">
+                        <label for="password">Contraseña</label>
+                        <div class="password-wrapper">
+                            <input type="password" id="password" name="password" required autocomplete="current-password" placeholder="••••••••">
+                            <button type="button" id="togglePassword" class="toggle-password" title="Mostrar/Ocultar contraseña">
+                                <svg id="eyeIcon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                    <circle cx="12" cy="12" r="3"></circle>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-login">Iniciar Sesión</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =======================================================
+        // 1. LÓGICA DE INTERFAZ: MOSTRAR/OCULTAR CONTRASEÑA
+        // =======================================================
+        const passwordInput = document.getElementById('password');
+        const togglePasswordButton = document.getElementById('togglePassword');
+        const eyeIcon = document.getElementById('eyeIcon');
+
+        // SVG del ojo cerrado para cuando se oculte
+        const eyeClosedSVG = `<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line>`;
+        
+        // SVG del ojo abierto original
+        const eyeOpenSVG = `<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle>`;
+
+        togglePasswordButton.addEventListener('click', function () {
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
+                eyeIcon.innerHTML = eyeClosedSVG; 
+            } else {
+                passwordInput.type = 'password';
+                eyeIcon.innerHTML = eyeOpenSVG; 
+            }
+        });
+
+        // =======================================================
+        // 2. LÓGICA DE CONTROLADOR: AUTENTICACIÓN Y LOCALSTORAGE
+        // =======================================================
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const cedula = document.getElementById('usuario').value.trim();
+            const password = passwordInput.value;
+
+            try {
+                // Conexión directa al puerto 3000 del backend configurado
+                const response = await fetch('http://localhost:3000/api/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ cedula, password })
+                });
+
+                const data = await response.json();
+
+                if (response.ok && data.success) {
+                    const rolRecibido = data.role || data.rol || '';
+                    const rolUsuario = rolRecibido.toLowerCase().trim();
+
+                    // Guardado seguro y unificado de parámetros de sesión
+                    localStorage.setItem('usuarioLogueado', 'true');
+                    localStorage.setItem('rolUsuario', rolUsuario);
+                    localStorage.setItem('usuario_id', data.id);
+                    localStorage.setItem('usuario_nombre', data.nombre || 'Usuario');
+                    
+                    // Doble persistencia para asegurar la lectura desde docente.js externo
+                    localStorage.setItem('nombre', data.nombre || 'Usuario');
+                    localStorage.setItem('usuario_carrera', data.carrera || 'Seleccionar Carrera');
+
+                    if (data.materia_id) {
+                        localStorage.setItem('materia_active_id', data.materia_id);
+                    }
+
+                    // Enrutamiento dinámico según el rol devuelto por la base de datos
+                    if (rolUsuario === 'admin' || rolUsuario === 'administrador') {
+                        alert(data.mensaje || '¡Bienvenido Administrador!');
+                        window.location.href = 'admin.html';
+                    } 
+                    else if (rolUsuario === 'docente') {
+                        alert(`¡Bienvenido/a Docente: ${data.nombre || ''}!`);
+                        window.location.href = 'docente.html';
+                    } 
+                    else if (rolUsuario === 'estudiante' || rolUsuario === 'alumno') {
+                        alert(`¡Bienvenido/a Estudiante: ${data.nombre || ''}!`);
+                        window.location.href = 'alumno.html';
+                    } 
+                    else {
+                        localStorage.clear();
+                        alert(`El rol asignado (${rolUsuario}) no posee un panel en esta versión del sistema.`);
+                    }
+
+                } else {
+                    alert(data.mensaje || 'Credenciales incorrectas. Verifique los datos.');
+                }
+
+            } catch (error) {
+                console.error('Error de conexión:', error);
+                alert('No se pudo conectar con el servidor. Por favor, asegúrese de que el backend (server.js) está corriendo en el puerto 3000.');
+            }
+        });
+    </script>
+</body>
+</html>

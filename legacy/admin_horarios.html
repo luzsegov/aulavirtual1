@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Horario Académico - IFD Santa Clara</title>
+    <link rel="stylesheet" href="admin_horarios.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+    <header class="navbar">
+        <div class="nav-container">
+            <button class="btn-volver" onclick="window.location.href='admin.html'">
+                <i class="fas fa-arrow-left"></i> Volver
+            </button>
+            <h2>IFD - SANTA CLARA (Planificación Horaria)</h2>
+        </div>
+    </header>
+
+    <main class="contenedor-principal">
+        <section class="Herramientas-tabla">
+            <div class="buscador-caja">
+                <i class="fas fa-filter"></i>
+                <input type="text" id="filtro-calendario" placeholder="Escriba la carrera para visualizar su grilla...">
+            </div>
+            <button class="btn-accion-primario" onclick="abrirModalHorario()">
+                <i class="fas fa-plus-circle"></i> Cargar Bloque de Hora
+            </button>
+        </section>
+
+        <section class="seccion-tabla">
+            <h3 style="color: #003366; margin-bottom: 15px;" id="titulo-tabla">
+                <i class="fas fa-calendar-alt"></i> Vista General de Distribución
+            </h3>
+            
+            <div class="tabla-responsiva">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Hora / Bloque</th>
+                            <th>Lunes</th>
+                            <th>Martes</th>
+                            <th>Miércoles</th>
+                            <th>Jueves</th>
+                            <th>Viernes</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabla-horarios-cuerpo">
+                        <tr>
+                            <td colspan="6" style="text-align: center; padding: 30px; color: #64748b;">
+                                <i class="fas fa-spinner fa-spin"></i> Cargando distribución horaria...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <div id="modal-horario" class="modal" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: none; justify-content: center; align-items: center; z-index: 1000; padding: 20px;">
+        <div class="modal-contenido" style="background: white; padding: 25px; border-radius: 8px; width: 100%; max-width: 500px; box-shadow: 0 20px 25px rgba(0,0,0,0.15);">
+            <div class="modal-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px;">
+                <h3 style="color: #003366; margin: 0;"><i class="fas fa-clock"></i> Asignar Bloque Horario</h3>
+                <span onclick="cerrarModalHorario()" style="font-size: 1.5rem; cursor: pointer; color: #94a3b8;">&times;</span>
+            </div>
+            
+            <form id="form-cargar-horario" style="display: flex; flex-direction: column; gap: 15px;">
+                <div>
+                    <label style="font-weight: 600; font-size: 0.9rem; color: #475569; display: block; margin-bottom: 5px;">Seleccionar Materia / Unidad Didáctica:</label>
+                    <select id="horario-materia" required style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; background-color: white;">
+                        <option value="">-- Seleccionar Materia --</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label style="font-weight: 600; font-size: 0.9rem; color: #475569; display: block; margin-bottom: 5px;">Día de la Semana:</label>
+                    <select id="horario-dia" required style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; background-color: white;">
+                        <option value="">-- Seleccionar Día --</option>
+                        <option value="Lunes">Lunes</option>
+                        <option value="Martes">Martes</option>
+                        <option value="Miércoles">Miércoles</option>
+                        <option value="Jueves">Jueves</option>
+                        <option value="Viernes">Viernes</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label style="font-weight: 600; font-size: 0.9rem; color: #475569; display: block; margin-bottom: 5px;">Bloque de Hora:</label>
+                    <select id="horario-bloque" required style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; background-color: white;">
+                        <option value="">-- Seleccionar Bloque --</option>
+                        <option value="18:00 - 18:45">18:00 - 18:45</option>
+                        <option value="18:45 - 19:30">18:45 - 19:30</option>
+                        <option value="19:40 - 20:25">19:40 - 20:25</option>
+                        <option value="20:25 - 21:10">20:25 - 21:10</option>
+                    </select>
+                </div>
+
+                <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 15px; border-top: 1px solid #e2e8f0; padding-top: 15px;">
+                    <button type="button" onclick="cerrarModalHorario()" style="background: white; border: 1px solid #cbd5e1; padding: 10px 15px; border-radius: 6px; cursor: pointer; color: #64748b; font-weight: 600;">Cancelar</button>
+                    <button type="submit" style="background: #003366; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: 600;">Asignar Horario</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="admin_horarios.js"></script>
+</body>
+</html>

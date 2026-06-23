@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IFD - Santa Clara</title>
+    <link rel="stylesheet" href="materia.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+    <header class="navbar">
+        <div class="nav-container">
+            <button class="btn-volver" onclick="window.history.back()">
+                <i class="fas fa-arrow-left"></i> Volver al Campus
+            </button>
+            <h2 id="nombre-materia-header">Cargando Asignatura...</h2>
+        </div>
+    </header>
+
+    <main class="contenedor-principal">
+        <section class="banner-materia">
+            <div class="banner-info">
+                <span class="badge-carrera" id="carrera-materia">Carrera</span>
+                <h1 id="titulo-materia-grande">Nombre de la Asignatura</h1>
+                <p id="docente-materia"><i class="fas fa-user-tie"></i> Docente: Cargando...</p>
+            </div>
+        </section>
+
+        <section class="seccion-contenido">
+            <h3><i class="fas fa-clipboard-list"></i> Tareas y Evaluaciones Asignadas</h3>
+            <div id="contenedor-tareas-alumno" class="grid-tareas">
+                <p class="estado-carga"><i class="fas fa-spinner fa-spin"></i> Buscando tareas disponibles...</p>
+            </div>
+        </section>
+    </main>
+
+    <div id="modal-entrega" class="modal hidden">
+        <div class="modal-contenido">
+            <div class="modal-header">
+                <h3><i class="fas fa-cloud-upload-alt"></i> Entregar Tarea</h3>
+                <button type="button" class="btn-cerrar" onclick="cerrarModal()">&times;</button>
+            </div>
+            
+            <form id="form-subir-entrega" enctype="multipart/form-data">
+                <input type="hidden" id="modal-tarea-id">
+                
+                <div class="info-tarea-modal">
+                    <p><strong>Tarea:</strong> <span id="modal-tarea-titulo">---</span></p>
+                    <p class="formatos-permitidos"><strong>Formatos permitidos:</strong> <span id="modal-tarea-formatos">---</span></p>
+                </div>
+
+                <div class="grupo-campo">
+                    <label for="archivo-entrega" class="zona-drop" id="zona-arrastre">
+                        <i class="fas fa-file-upload icon-upload"></i>
+                        <span>Selecciona o arrastra tu archivo aquí</span>
+                        <small>PDF, DOCX, EXCEL o Imágenes según la guía</small>
+                        <input type="file" id="archivo-entrega" required style="display: none;">
+                    </label>
+                    <div id="vista-previa-archivo" class="hidden">
+                        <i class="fas fa-file-alt"></i> <span id="nombre-archivo-seleccionado">archivo.pdf</span>
+                    </div>
+                </div>
+
+                <div class="grupo-campo">
+                    <label for="comentario-entrega">Comentarios u observaciones (Opcional):</label>
+                    <textarea id="comentario-entrega" rows="3" placeholder="Escribe un mensaje para el docente si lo deseas..."></textarea>
+                </div>
+
+                <div class="modal-acciones">
+                    <button type="button" class="btn-cancelar" onclick="cerrarModal()">Cancelar</button>
+                    <button type="submit" class="btn-enviar">Confirmar Entrega</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="materia.js"></script>
+</body>
+</html>

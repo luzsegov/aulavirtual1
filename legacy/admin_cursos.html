@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Administración de Cursos - IFD Santa Clara</title>
+    <link rel="stylesheet" href="admin_estudiantes.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+    <header class="navbar">
+        <div class="nav-container">
+            <button class="btn-volver" onclick="window.location.href='admin.html'">
+                <i class="fas fa-arrow-left"></i> Volver al Panel Principal
+            </button>
+            <h2>IFD - SANTA CLARA (Panel Admin)</h2>
+        </div>
+    </header>
+
+    <main class="contenedor-principal">
+        <section class="banner-seccion">
+            <div class="banner-info">
+                <span class="badge-modulo">Gestión Académica</span>
+                <h1>Asignación de Cursos / Materias</h1>
+                <p><i class="fas fa-book-open"></i> Gestione las unidades didácticas y la asignación de docentes responsables de la institución.</p>
+            </div>
+        </section>
+
+        <section class="kpi-container" style="display: flex; gap: 20px; margin-bottom: 25px; flex-wrap: wrap;">
+            <div class="kpi-tarjeta total" style="background: white; flex: 1; max-width: 300px; padding: 20px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; border-left: 5px solid #003366; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
+                <div class="kpi-info">
+                    <h3 style="font-size: 0.9rem; color: #64748b; text-transform: uppercase; margin-bottom: 5px;">Total Unidades Didácticas</h3>
+                    <p id="kpi-total-cursos" style="font-size: 1.8rem; font-weight: bold; color: #0f172a;">0</p>
+                </div>
+                <i class="fas fa-book" style="font-size: 2.2rem; color: #94a3b8;"></i>
+            </div>
+        </section>
+
+        <section class="Herramientas-tabla">
+            <div class="buscador-caja">
+                <i class="fas fa-search"></i>
+                <input type="text" id="buscar-curso" placeholder="Buscar por materia, docente o carrera..." onkeyup="filtrarCursos()">
+            </div>
+            <button class="btn-accion-primario" onclick="abrirModalCurso()">
+                <i class="fas fa-plus-circle"></i> Nueva Asignación
+            </button>
+        </section>
+
+        <section class="seccion-tabla">
+            <div class="tabla-responsiva">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Materia / Unidad Didáctica</th>
+                            <th>Docente Responsable</th>
+                            <th>Carrera / Curso</th>
+                            <th>Semestre / Año</th>
+                            <th>Estado</th>
+                            <th>Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabla-cursos-cuerpo">
+                        <tr>
+                            <td colspan="6" class="estado-carga">
+                                <i class="fas fa-spinner fa-spin"></i> Cargando registros desde el sistema...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <div id="modal-curso" class="modal" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: none; justify-content: center; align-items: center; z-index: 1000; padding: 20px;">
+        <div class="modal-contenido" style="background: white; padding: 25px; border-radius: 8px; width: 100%; max-width: 550px; box-shadow: 0 20px 25px rgba(0,0,0,0.15); max-height: 90vh; overflow-y: auto;">
+            <div class="modal-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px;">
+                <h3 id="modal-titulo" style="color: #003366; margin: 0;"><i class="fas fa-plus-circle"></i> Registrar Nueva Asignación</h3>
+                <span class="cerrar-modal" onclick="cerrarModalCurso()" style="font-size: 1.5rem; cursor: pointer; color: #94a3b8;">&times;</span>
+            </div>
+            
+            <form id="form-registro-curso" style="display: flex; flex-direction: column; gap: 15px;">
+                <input type="hidden" id="curso-id-edicion">
+                
+                <div>
+                    <label style="font-weight: 600; font-size: 0.9rem; color: #475569; display: block; margin-bottom: 5px;">Materia / Unidad Didáctica:</label>
+                    <input type="text" id="curso-materia" required placeholder="Ej: LENGUA CASTELLANA" style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; text-transform: uppercase;">
+                </div>
+
+                <div>
+                    <label style="font-weight: 600; font-size: 0.9rem; color: #475569; display: block; margin-bottom: 5px;">Docente Responsable:</label>
+                    <select id="curso-profesor" required style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; background-color: white;">
+                        <option value="">Cargando docentes...</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label style="font-weight: 600; font-size: 0.9rem; color: #475569; display: block; margin-bottom: 5px;">Carrera / Curso:</label>
+                    <select id="curso-carrera" required style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; background-color: white;">
+                        <option value="">Cargando carreras...</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label style="font-weight: 600; font-size: 0.9rem; color: #475569; display: block; margin-bottom: 5px;">Semestre / Año:</label>
+                    <input type="number" id="curso-semestre" required placeholder="Ej: 3 o 5" style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px;">
+                </div>
+
+                <div class="modal-footer" style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 15px; border-top: 1px solid #e2e8f0; padding-top: 15px;">
+                    <button type="button" onclick="cerrarModalCurso()" style="background: white; border: 1px solid #cbd5e1; padding: 10px 15px; border-radius: 6px; cursor: pointer; color: #64748b; font-weight: 600;">Cancelar</button>
+                    <button type="submit" style="background: #003366; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: 600;">Guardar Asignación</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="admin_cursos.js"></script>
+</body>
+</html>

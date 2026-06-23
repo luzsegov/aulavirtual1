@@ -1,0 +1,463 @@
+:root {
+    --bg-dark-ifd: #001f54;
+    --accent-blue-ifd: #29b6f6;
+    --white: #ffffff;
+    --text-dark: #111111;
+    --text-muted: #555555;
+    --light-gray: #f4f6f9;
+    --color-visible: #2e7d32;
+    --color-oculto: #c62828;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: 'Inter', Arial, sans-serif;
+    background: linear-gradient(135deg, #ffffff 0%, #f0f4f8 20%, var(--bg-dark-ifd) 55%, var(--bg-dark-ifd) 100%);
+    background-attachment: fixed;
+    min-height: 100vh;
+}
+
+.navbar {
+    background: rgba(255, 255, 255, 0.95);
+    padding: 10px 40px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    position: sticky; 
+    top: 0; 
+    z-index: 100;
+}
+
+.nav-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.nav-title { 
+    font-weight: 800; 
+    color: var(--bg-dark-ifd);
+    font-size: 1.1rem;
+    line-height: 1;
+}
+
+.nav-logo { 
+    height: 45px; 
+    display: block;
+}
+
+.nav-center { 
+    display: flex; 
+    align-items: center; 
+    gap: 20px; 
+}
+
+.nav-link {
+    background: none; 
+    border: none; 
+    color: var(--bg-dark-ifd);
+    font-size: 0.95rem; 
+    font-weight: 700; 
+    text-decoration: none;
+    cursor: pointer; 
+    display: flex; 
+    align-items: center; 
+    gap: 6px;
+    padding: 8px 12px; 
+    border-radius: 4px; 
+    transition: background 0.2s;
+}
+
+.nav-link:hover { 
+    background: rgba(0, 31, 84, 0.08); 
+}
+
+.nav-avatar { 
+    height: 40px; 
+    width: 40px; 
+    border-radius: 50%; 
+    border: 2px solid var(--accent-blue-ifd); 
+    cursor: pointer; 
+}
+
+/* Dropdown Usuario */
+.dropdown-menu {
+    position: absolute; 
+    right: 40px; 
+    top: 60px; 
+    background: white;
+    border-radius: 6px; 
+    box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+    display: none; 
+    flex-direction: column; 
+    width: 160px; 
+    overflow: hidden;
+}
+.dropdown-menu.show { 
+    display: flex; 
+}
+.dropdown-menu a { 
+    padding: 12px 15px; 
+    text-decoration: none; 
+    color: var(--text-dark); 
+    font-size: 0.9rem; 
+}
+.dropdown-menu a:hover { 
+    background: var(--light-gray); 
+}
+
+/* Contenedor Principal */
+.main-container {
+    max-width: 1200px;
+    margin: 30px auto;
+    padding: 0 20px;
+}
+
+/* Contenedor maestro vertical */
+.contenedor-centro-docente {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    gap: 25px;
+}
+
+/* Encabezado en Vidrio Translúcido */
+.tarjeta-docente-header {
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    padding: 30px;
+    border-radius: 16px;
+    text-align: center;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    width: 100%;
+    max-width: 750px;
+}
+
+.page-title { 
+    color: var(--text-dark); 
+    font-size: 2rem; 
+    font-weight: 800; 
+}
+.welcome-text { 
+    color: var(--text-dark); 
+    font-size: 1.5rem; 
+    margin: 5px 0 10px 0; 
+}
+
+/* Alineación interna del selector de asignaturas */
+.selector-materia-inline {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    margin-top: 20px;
+    width: 100%;
+    align-items: center;
+}
+
+.input-group-inline {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+    max-width: 500px;
+    text-align: left;
+}
+
+.input-group-inline label {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--text-dark);
+}
+
+.custom-select-docente {
+    width: 100%;
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+    font-size: 0.95rem;
+    background-color: var(--white);
+    outline: none;
+    color: var(--text-dark);
+    font-weight: 500;
+    transition: border-color 0.2s;
+}
+
+.custom-select-docente:focus {
+    border-color: #0288d1;
+    box-shadow: 0 0 0 3px rgba(2, 136, 209, 0.15);
+}
+
+/* Optimización de la Alerta Inicial (Icono de la Pizarra de Bienvenida) */
+.no-courses-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 45px 20px;
+    width: 100%;
+    max-width: 750px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    margin-top: 10px;
+}
+
+.no-courses-box::after {
+    content: "Por favor, seleccione una asignatura para gestionar las clases.";
+    display: block;
+    margin-top: 15px;
+    color: rgba(255, 255, 255, 0.8);
+    font-size: 1rem;
+    font-style: italic;
+    font-weight: 500;
+    text-align: center;
+}
+
+.no-courses-icon {
+    font-size: 4.5rem;
+    color: var(--accent-blue-ifd);
+    filter: drop-shadow(0 4px 10px rgba(0,0,0,0.2));
+    animation: pulse 2s infinite ease-in-out;
+}
+
+@keyframes pulse {
+    0% { transform: scale(1); opacity: 0.8; }
+    50% { transform: scale(1.05); opacity: 1; }
+    100% { transform: scale(1); opacity: 0.8; }
+}
+
+/* Contenedor de lista de tareas alineado perfectamente abajo */
+.contenedor-lista-tareas {
+    width: 100%;
+    max-width: 750px;
+    padding: 25px;
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    border-radius: 16px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+}
+
+.welcome-text span {
+    font-weight: bold;
+    color: #0288d1;
+}
+
+.section-subtitle { 
+    color: var(--text-dark) !important;
+    font-size: 1.4rem; 
+    font-weight: 800;
+    text-align: center;
+    margin-bottom: 20px; 
+    padding-bottom: 10px;
+    border-bottom: 2px solid rgba(0, 0, 0, 0.08);
+}
+
+.grid-tareas {
+    display: flex;
+    flex-direction: column; 
+    gap: 15px;
+    width: 100%;
+}
+
+/* Tarjeta individual de cada tarea */
+.tarjeta-tarea {
+    background: var(--white);
+    border-radius: 10px;
+    padding: 18px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+    border-left: 5px solid var(--bg-dark-ifd);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.tarea-header-card {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+}
+.tarea-header-card h4 { 
+    color: var(--text-dark); 
+    font-size: 1.1rem; 
+    font-weight: 700; 
+    flex: 1; 
+    padding-right: 10px; 
+}
+
+.btn-visibilidad-toggle {
+    background: none; 
+    border: none; 
+    font-size: 1.2rem; 
+    cursor: pointer; 
+    padding: 2px;
+}
+.btn-visibilidad-toggle.visible { color: var(--color-visible); }
+.btn-visibilidad-toggle.oculto { color: var(--color-oculto); }
+
+.tarea-tiempos { 
+    font-size: 0.85rem; 
+    color: var(--text-muted); 
+}
+.tarea-tiempos i { 
+    margin-right: 4px; 
+}
+
+.tarea-estados-row {
+    display: flex;
+    gap: 10px;
+}
+.estado-box {
+    flex: 1;
+    background: var(--light-gray);
+    padding: 8px 10px;
+    border-radius: 6px;
+    text-align: center;
+    font-size: 0.8rem;
+    color: var(--text-dark);
+}
+.estado-box span { 
+    display: block; 
+    font-size: 1.1rem; 
+    font-weight: 700; 
+    color: var(--bg-dark-ifd); 
+}
+
+.formatos-badge-lista { 
+    font-size: 0.75rem; 
+    color: #666; 
+}
+
+/* Botoneras */
+.btn-primario-docente {
+    background: #0288d1; 
+    color: white; 
+    border: none; 
+    padding: 12px 20px;
+    border-radius: 7px; 
+    font-weight: bold; 
+    cursor: pointer; 
+    font-size: 0.95rem;
+    width: 100%;
+    max-width: 500px;
+}
+.btn-primario-docente:hover:not(:disabled) { 
+    background: var(--bg-dark-ifd); 
+}
+#btn-nueva-tarea:disabled {
+    background-color: #b0bec5;
+    cursor: not-allowed;
+    opacity: 0.7;
+}
+
+.btn-secundario { 
+    background: #e0e0e0; 
+    color: var(--text-dark); 
+    border: none; 
+    padding: 10px 20px; 
+    border-radius: 7px; 
+    cursor: pointer; 
+    font-weight: 600; 
+}
+
+/* Modales */
+.modal-overlay { 
+    position: fixed; 
+    top: 0; 
+    left: 0; 
+    width: 100%; 
+    height: 100%; 
+    background: rgba(0, 0, 0, 0.6); 
+    display: flex; 
+    justify-content: center; 
+    align-items: center; 
+    z-index: 1000; 
+}
+.modal-content-tarea { 
+    background: white; 
+    padding: 25px; 
+    border-radius: 14px; 
+    width: 90%; 
+    max-width: 550px; 
+    color: var(--text-dark); 
+}
+.modal-header { 
+    display: flex; 
+    justify-content: space-between; 
+    align-items: center; 
+    border-bottom: 1px solid #eee; 
+    padding-bottom: 12px; 
+    margin-bottom: 15px; 
+}
+.btn-close { 
+    background: none; 
+    border: none; 
+    font-size: 1.8rem; 
+    cursor: pointer; 
+    color: #999; 
+}
+
+.form-tarea { display: flex; flex-direction: column; gap: 15px; }
+.form-group { display: flex; flex-direction: column; gap: 5px; }
+.form-row { display: flex; gap: 15px; }
+.form-group label { font-size: 0.9rem; font-weight: 600; color: var(--text-dark); }
+.form-group input, .form-group textarea, .form-group select { padding: 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 0.95rem; outline: none; }
+.form-group input:focus, .form-group textarea:focus { border-color: #0288d1; }
+
+.formatos-checkbox-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin-top: 5px; }
+.cb-label { font-size: 0.85rem; font-weight: 400 !important; cursor: pointer; display: flex; align-items: center; gap: 5px; }
+
+.modal-actions-docente { display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid #eee; padding-top: 15px; margin-top: 10px; }
+
+.hidden { display: none !important; }
+
+/* Dropdown Academia */
+.dropdown-academia { position: relative; display: inline-block; }
+.icon-flecha { font-size: 0.75rem; transition: transform 0.2s; }
+
+.dropdown-content-academia {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    background-color: #ffffff;
+    min-width: 220px;
+    box-shadow: 0px 8px 20px rgba(0, 0, 0, 0.15);
+    border-radius: 6px;
+    padding: 6px 0;
+    z-index: 1000;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+}
+.dropdown-content-academia a {
+    color: #111111 !important;
+    padding: 10px 16px;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    transition: background 0.2s;
+}
+.dropdown-content-academia a:hover { background-color: #f1f5f9; }
+.show-menu { display: block !important; }
+
+@media (max-width: 600px) {
+    .navbar { padding: 10px 20px; }
+    .form-row { flex-direction: column; gap: 15px; }
+    .tarjeta-docente-header, .contenedor-lista-tareas { padding: 20px; width: 100%; }
+    .modal-content-tarea { padding: 20px 15px; }
+}

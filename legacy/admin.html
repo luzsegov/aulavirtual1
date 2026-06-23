@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel Administrator - IFD Santa Clara</title>
+    <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+
+    <header class="top-bar">
+        <div class="top-left-group">
+            <button id="menu-toggle" class="menu-btn">☰</button>
+            <div class="logo-container">
+                <img src="logoifd.png" alt="Logo IFD Santa Clara" class="main-logo">
+                <span class="institution-name">INSTITUTO DE FORMACIÓN DOCENTE - SANTA CLARA</span>
+            </div>
+        </div>
+
+        <div class="top-right">
+            <div class="user-profile">
+                <img src="avatar.png" alt="Avatar" class="avatar">
+                <p>Perfil</p>
+                <button class="logout-btn" type="button">
+                    <img src="salir.png" alt="Icono Salir" class="logout-icon-img">
+                    <span class="logout-text">Salir</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <div class="admin-container" style="display: flex; min-height: calc(100vh - 60px); width: 100%;">
+        
+        <aside class="sidebar">
+            <div class="sidebar-section">
+                <h3>Gestión Principal</h3>
+                <ul>
+                    <li>
+                        <a href="admin_estudiantes.html" style="text-decoration: none; color: inherit; display: block; width: 100%;">
+                            Estudiantes </a>
+                    </li>
+                    <li>
+                        <a href="admin_cursos.html" style="text-decoration: none; color: inherit; display: block; width: 100%;">
+                            Docentes y cursos </a>
+                    </li>
+                    <li>
+                        <a href="admin_horarios.html" style="text-decoration: none; color: inherit; display: block; width: 100%;">
+                            Horarios </a>
+                    </li>
+                    <li>
+                        <a href="admin_pagos.html" style="text-decoration: none; color: inherit; display: block; width: 100%;">
+                            Matricula Alumnos </a>
+                    </li>
+                    <li class="link-sub">
+                        <a href="crearcuenta.html" style="text-decoration: none; color: inherit; display: block; width: 100%;">
+                            Crear cuenta</a>
+                    </li>
+                </ul>
+            </div>
+            
+        </aside>
+
+        <main class="main-content" style="flex: 1; padding: 25px;">
+            <header class="admin-header">
+                <h1>BIENVENIDO AL PANEL DEL ADMINISTRADOR</h1>
+                <div id="contador-msg" style="color:#b32; font-weight:600; margin-top:8px;"></div>
+            </header>
+
+            <section class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-info">
+                        <span class="card-number" id="count-usuarios">0</span>
+                        <p>Usuarios Registrados</p>
+                    </div>
+                    <div class="stat-icon">
+                        <img src="usuarios.png" alt="Icono" class="card-img">
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-info">
+                        <span class="card-number" id="count-alumnos">0</span>
+                        <p>Alumnos Registrados</p>
+                    </div>
+                    <div class="stat-icon">
+                        <img src="alumnos.png" alt="Icono" class="card-img">
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-info">
+                        <span class="card-number" id="count-docentes">0</span>
+                        <p>Docentes Registrados</p>
+                    </div>
+                    <div class="stat-icon">
+                        <img src="docente.png" alt="Icono" class="card-img">
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-info">
+                        <span class="card-number" id="count-matriculas">0</span>
+                        <p>Matriculas Registradas</p>
+                    </div>
+                    <div class="stat-icon">
+                        <img src="matricula.png" alt="Icono" class="card-img">
+                    </div>
+                </div>
+            </section> 
+        </main>
+
+    </div> <script src="admin.js"></script> 
+</body>
+</html>

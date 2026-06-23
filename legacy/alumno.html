@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel de Alumno - IFD Santa Clara</title>
+    <link rel="stylesheet" href="alumno.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+
+    <header class="navbar">
+        <div class="nav-left">
+            <img src="logoifd.png" alt="Logo IFD" class="nav-logo">
+            <span class="nav-title">IFD - SANTA CLARA</span>
+        </div>
+        <div class="nav-right">
+            <div class="class-icon-notification">
+                <img src="campana.png" alt="Notificaciones" class="nav-icon">
+                <span class="class-badge"></span>
+            </div>
+            <div class="class-user-profile">
+                <img src="avatar.png" alt="Avatar" class="nav-avatar" id="avatar-btn">
+                <div class="class-dropdown-menu" id="profile-dropdown">
+                    <a href="perfila.html"><i class="fas fa-user-graduate"></i> Mi Perfil</a>
+                    <a href="login.html" id="btnCerrarSesion"><i class="fas fa-sign-out-alt"></i> Salir</a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <div class="container-centro-bienvenida">
+            <section class="tarjeta-bienvenida">
+                <h1 class="page-title-alumno">Mis cursos</h1>
+                <h2 class="welcome-text-alumno">¡Hola, <span id="nombre-alumno">...</span>! 👋</h2>
+                
+                <div id="seccion-matriculacion-caja" class="matricula-inline-box">
+                    <div class="input-group-inline">
+                        <label for="carrera-select"><i class="fas fa-university"></i> Programa Académico:</label>
+                        <select id="carrera-select" class="custom-select-alumno">
+                            <option value="" disabled selected>Seleccione una carrera...</option>
+                        </select>
+                    </div>
+
+                    <div id="wrapper-clave-matricula" class="clave-matricula-hidden">
+                        <div class="input-group-inline password-wrapper">
+                            <label for="clave-carrera-input"><i class="fas fa-key"></i> Llave de Acceso:</label>
+                            <div class="relative-input-container">
+                                <input type="password" id="clave-carrera-input" placeholder="Ingrese la clave">
+                                <i class="fas fa-eye toggle-password-matricula" id="btn-revelar-clave"></i>
+                            </div>
+                        </div>
+                        <button id="btn-verificar-clave" class="btn-matricularse-nuevo">
+                            <i class="fas fa-user-plus"></i> Matricularse
+                        </button>
+                    </div>
+                </div>
+                
+            </section>
+        </div>
+
+        <div id="sin-materias" class="no-courses-box">
+            <i class="fas fa-folder-open no-courses-icon"></i>
+            <p>No tienes cursos activos en este momento.</p>
+            <p class="instruction">Selecciona una carrera en el menú superior para inscribirte a las asignaturas correspondientes.</p>
+        </div>
+
+        <section class="courses-grid" id="tarjetas-container" style="display: none;">
+        </section>
+    </main>
+
+    <script src="alumno.js"></script>
+</body>
+</html>

@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registro - IFD Santa Clara</title>
+    <link rel="stylesheet" href="crearcuenta.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        /* Estilos específicos añadidos para el nuevo panel de selección múltiple */
+.grid-carreras {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+    background: rgba(255, 255, 255, 0.15); /* Cambiado a un blanco translúcido para que resalte sobre el fondo oscuro */
+    padding: 15px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.3); /* Borde sutil y claro */
+    margin-top: 5px;
+}
+.item-check-carrera {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.95em;
+    color: #ffffff; /* ¡CORREGIDO! Texto de las carreras en blanco para fondo oscuro */
+    cursor: pointer;
+    font-weight: 500;
+    padding: 6px;
+    border-radius: 4px;
+    transition: background 0.2s;
+}
+.item-check-carrera:hover {
+    background: rgba(255, 255, 255, 0.1); /* Efecto hover claro */
+}
+.item-check-carrera input[type="checkbox"] {
+    width: 17px;
+    height: 17px;
+    cursor: pointer;
+    accent-color: #007bff; /* Un azul más vivo para que resalte el check */
+}
+.contenedor-columnas-materias {
+    margin-top: 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    max-height: 350px;
+    overflow-y: auto;
+    padding-right: 5px;
+}
+.bloque-carrera-materias {
+    background: #ffffff; /* La tarjeta de materias sigue siendo blanca */
+    border: 1px solid #003366;
+    border-top: 4px solid #003366;
+    border-radius: 6px;
+    padding: 12px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    animation: fadeInGrid 0.3s ease-in-out;
+}
+.titulo-bloque-carrera {
+    margin: 0 0 10px 0;
+    color: #003366; /* ¡CORREGIDO! Cambiado a azul oscuro institucional porque está dentro de la tarjeta blanca */
+    font-size: 0.95em;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.subgrid-materias {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+    padding-left: 5px;
+}
+.item-check-materia {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.88em;
+    color: #003366; /* ¡CAMBIADO! Ahora las materias se verán en azul marino */
+    cursor: pointer;
+    padding: 4px 0;
+    font-weight: 500; /* Le da un poquito más de cuerpo al texto */
+}
+.item-check-materia span strong {
+    color: #4a77a5 !important; /* Un azul un poco más suave para el "(1º Semestre)" */
+}
+@keyframes fadeInGrid {
+    from { opacity: 0; transform: translateY(-5px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+    </style>
+</head>
+<body>
+
+    <main class="main-wrapper">
+        
+        <section class="branding-area">
+            <img src="logoifd.png" alt="IFD Santa Clara Logo" class="brand-logo">
+        </section>
+
+        <section class="form-area">
+            <div class="form-container">
+                <h1 class="form-title">CREAR UNA CUENTA</h1>
+
+                <div class="role-selection">
+                    <button type="button" class="btn-role active" id="sel-estudiante">
+                        <i class="fas fa-user"></i>
+                        <span>Estudiante</span>
+                    </button>
+                    <button type="button" class="btn-role" id="sel-docente">
+                        <i class="fas fa-chalkboard-teacher"></i>
+                        <span>Docente</span>
+                    </button>
+                </div>
+
+                <form id="registro-form" class="auth-form">
+
+                    <div class="field-group">
+                        <label>Nombre Completo *</label>
+                        <div class="field-wrapper">
+                            <i class="fas fa-id-card"></i>
+                            <input type="text" name="nombre" placeholder="Ingresa tu nombre" required>
+                        </div>
+                    </div>
+
+                    <div class="field-group">
+                        <label>Nro. de Cédula *</label>
+                        <div class="field-wrapper">
+                            <i class="fas fa-address-card"></i>
+                            <input type="text" name="cedula" placeholder="Ej: 1.234.567" required>
+                        </div>
+                    </div>
+
+                    <div class="field-group">
+                        <label>E-mail *</label>
+                        <div class="field-wrapper">
+                            <i class="fas fa-envelope"></i>
+                            <input type="email" name="email" placeholder="tu@correo.com" required>
+                        </div>
+                    </div>
+
+                    <div class="field-group" id="sec-estudiante">
+                        <label>Carrera *</label>
+                        <div class="field-wrapper field-wrapper-select">
+                            <i class="fas fa-graduation-cap"></i>
+                            <select id="input-carrera" name="carrera">
+                                <option value="" disabled selected>Cargando carreras...</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="field-group hidden" id="sec-docente">
+                        <label style="font-weight: bold; color: #f3f4f5;"><i class="fas fa-university"></i> Selecciona las Carreras *</label>
+                        
+                        <div class="grid-carreras" id="contenedor-carreras-checks">
+                            <span style="font-size: 0.9em; color: #777;"><i class="fas fa-spinner fa-spin"></i> Cargando catálogo de carreras...</span>
+                        </div>
+
+                        <label style="margin-top: 15px; font-weight: bold; color: #f3f4f5; display: block;">
+                            <i class="fas fa-book-open"></i> Marque las Asignaturas correspondientes:
+                        </label>
+
+                        <div class="contenedor-columnas-materias" id="listado-materias-por-carrera">
+                            <div style="font-size: 0.88em; color: #003366; text-align: center; padding: 15px; border: 1px dashed #ccc; border-radius: 6px; background: #fafafa;">
+                                Selecciona una o más carreras arriba para desplegar su malla curricular.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="field-group">
+                        <label>Contraseña *</label>
+                        <div class="field-wrapper">
+                            <i class="fas fa-lock"></i>
+                            <input type="password" id="pass-field" name="password" placeholder="***********" required>
+                            <i class="fas fa-eye-slash toggle-eye" id="toggle-pass"></i>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-submit" id="submit-text">Crear cuenta</button>
+
+                </form>
+
+            </div>
+        </section>
+
+    </main>
+
+    <script src="crearcuenta.js?nocache=1"></script>
+</body>
+</html>

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Corrección de Tareas - IFD Santa Clara</title>
+    <link rel="stylesheet" href="corregir_tarea.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+    <header class="navbar">
+        <div class="nav-container">
+            <button class="btn-volver" onclick="window.location.href='docente.html'">
+                <i class="fas fa-arrow-left"></i> Volver a Gestión de Clases
+            </button>
+            <h2>IFD - SANTA CLARA</h2>
+        </div>
+    </header>
+
+    <main class="contenedor-principal">
+        <section class="banner-tarea">
+            <div class="banner-info">
+                <span class="badge-modulo">Módulo de Corrección Diario</span>
+                <h1 id="nombre-tarea-evaluar">Cargando detalles de la guía...</h1>
+                <p><i class="fas fa-user-check"></i> Revise los archivos alzados por los alumnos y asigne los puntajes.</p>
+            </div>
+        </section>
+
+        <section class="seccion-tabla">
+            <h3><i class="fas fa-users"></i> Trabajos Recibidos</h3>
+            <div class="tabla-responsiva">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Estudiante</th>
+                            <th>Fecha de Entrega</th>
+                            <th>Comentario Alumno</th>
+                            <th>Archivo Adjunto</th>
+                            <th>Puntos Obtenidos</th>
+                            <th>Retroalimentación</th>
+                            <th>Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabla-entregas-cuerpo">
+                        <tr>
+                            <td colspan="7" class="estado-carga">
+                                <i class="fas fa-spinner fa-spin"></i> Sincronizando entregas...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script src="corregir_tarea.js"></script>
+</body>
+</html>
