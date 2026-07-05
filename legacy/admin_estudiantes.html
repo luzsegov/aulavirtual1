@@ -1,4 +1,3 @@
-<!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
@@ -45,13 +44,10 @@
         </section>
 
         <section class="Herramientas-tabla">
-            <div class="buscador-caja">
+            <div class="buscador-caja" style="width: 100%;">
                 <i class="fas fa-search"></i>
                 <input type="text" id="buscar-alumno" placeholder="Buscar por nombre, apellido o cédula..." onkeyup="filtrarEstudiantes()">
             </div>
-            <button class="btn-accion-primario" onclick="abrirModalMatricula()">
-                <i class="fas fa-user-plus"></i> Registrar Nueva Matrícula
-            </button>
         </section>
 
         <section class="seccion-tabla">
@@ -83,27 +79,30 @@
     <div id="modal-estudiante" class="modal" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: none; justify-content: center; align-items: center; z-index: 1000; padding: 20px;">
         <div class="modal-contenido" style="background: white; padding: 25px; border-radius: 8px; width: 100%; max-width: 500px; box-shadow: 0 20px 25px rgba(0,0,0,0.15);">
             <div class="modal-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px;">
-                <h3 style="color: #003366; margin: 0;"><i class="fas fa-user-graduate"></i> Registrar Nueva Matrícula</h3>
+                <h3 style="color: #003366; margin: 0;"><i class="fas fa-user-edit"></i> Editar Datos de Matrícula</h3>
                 <span class="cerrar-modal" onclick="cerrarModal()" style="font-size: 1.5rem; cursor: pointer; color: #94a3b8;">&times;</span>
             </div>
+            
             <form id="form-registro-estudiante" style="display: flex; flex-direction: column; gap: 15px;">
+                <input type="hidden" id="est-id">
+
                 <div>
-                    <label style="font-weight: 600; font-size: 0.9rem; color: #475569; display: block; margin-bottom: 5px;">Cédula de Identidad:</label>
-                    <input type="text" id="est-cedula" required placeholder="Ej: 4567890" style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px;">
+                    <label style="font-weight: 600; font-size: 0.9rem; color: #64748b; display: block; margin-bottom: 5px;">Cédula de Identidad (Lectura):</label>
+                    <input type="text" id="est-cedula" readonly style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; background-color: #f1f5f9; color: #475569; cursor: not-allowed;">
                 </div>
                 <div>
-                    <label style="font-weight: 600; font-size: 0.9rem; color: #475569; display: block; margin-bottom: 5px;">Nombre Completo del Estudiante:</label>
-                    <input type="text" id="est-nombre" required placeholder="Ej: JUAN PÉREZ" style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; text-transform: uppercase;">
+                    <label style="font-weight: 600; font-size: 0.9rem; color: #64748b; display: block; margin-bottom: 5px;">Nombre Completo (Lectura):</label>
+                    <input type="text" id="est-nombre" readonly style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; background-color: #f1f5f9; color: #475569; cursor: not-allowed;">
                 </div>
                 <div>
-                    <label style="font-weight: 600; font-size: 0.9rem; color: #475569; display: block; margin-bottom: 5px;">Seleccione la Carrera:</label>
+                    <label style="font-weight: 600; font-size: 0.9rem; color: #475569; display: block; margin-bottom: 5px;">Asignar Carrera:</label>
                     <select id="est-carrera" required style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; background-color: white;">
                         <option value="">-- Seleccionar Carrera --</option>
                     </select>
                 </div>
                 
                 <div>
-                    <label style="font-weight: 600; font-size: 0.9rem; color: #475569; display: block; margin-bottom: 5px;">Semestre Correspondiente:</label>
+                    <label style="font-weight: 600; font-size: 0.9rem; color: #475569; display: block; margin-bottom: 5px;">Semestre Académico:</label>
                     <select id="est-semestre" required style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; background-color: white;">
                         <option value="">-- Seleccionar Semestre --</option>
                         <option value="1">1º Semestre</option>
@@ -114,9 +113,8 @@
                         <option value="6">6º Semestre</option>
                     </select>
                 </div>
-
                 <div>
-                    <label style="font-weight: 600; font-size: 0.9rem; color: #475569; display: block; margin-bottom: 5px;">Estado de Matrícula:</label>
+                    <label style="font-weight: 600; font-size: 0.9rem; color: #475569; display: block; margin-bottom: 5px;">Estado de la Matrícula:</label>
                     <select id="est-estado" required style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; background-color: white;">
                         <option value="ACTIVO">ACTIVO</option>
                         <option value="INACTIVO">INACTIVO</option>
@@ -124,19 +122,18 @@
                 </div>
                 <div class="modal-footer" style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 15px; border-top: 1px solid #e2e8f0; padding-top: 15px;">
                     <button type="button" onclick="cerrarModal()" style="background: white; border: 1px solid #cbd5e1; padding: 10px 15px; border-radius: 6px; cursor: pointer; color: #64748b; font-weight: 600;">Cancelar</button>
-                    <button type="submit" style="background: #003366; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: 600;">Guardar Matrícula</button>
+                    <button type="submit" style="background: #003366; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: 600;">Actualizar Datos</button>
                 </div>
             </form>
         </div>
     </div>
 
     <script>
-        function abrirModalMatricula() {
-            document.getElementById('modal-estudiante').style.display = 'flex';
-        }
         function cerrarModal() {
             document.getElementById('modal-estudiante').style.display = 'none';
             document.getElementById('form-registro-estudiante').reset();
+            const inputId = document.getElementById('est-id');
+            if (inputId) inputId.value = "";
         }
     </script>
     <script src="admin_estudiantes.js"></script>

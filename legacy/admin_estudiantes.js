@@ -2,16 +2,13 @@ const API_BASE_URL = "/api";
 let tablaCuerpo;
 
 document.addEventListener('DOMContentLoaded', () => {
-    // Inicializamos la variable de la tabla una vez que el DOM esté listo
     tablaCuerpo = document.getElementById('tabla-estudiantes-cuerpo');
-    
-    // Ejecutamos las funciones principales
     cargarListaEstudiantes();
     cargarCarrerasEnSelect();
     inicializarEventosFormulario();
 });
 
-// 🔄 1. Cargar lista de estudiantes y actualizar contadores desde la BD
+// 🔄 1. Cargar lista de estudiantes
 async function cargarListaEstudiantes() {
     try {
         const respuesta = await fetch(`${API_BASE_URL}/admin/obtener_estudiantes`);
@@ -26,31 +23,31 @@ async function cargarListaEstudiantes() {
         }
 
         tablaCuerpo.innerHTML = "";
-
-        // Actualización matemática de las tarjetas superiores
         actualizarContadoresDinamicos(estudiantes);
 
-        estudiantes.forEach((est, index) => {
+        estudiantes.forEach((est) => {
             const tr = document.createElement('tr');
             
-            // Renderizado de badges de estado dinámicos (Sincronizado con el estado en mayúsculas del backend)
             const esActivo = est.estado === 'ACTIVO' || est.estado === 'activo' || est.estado === true;
             const badgeMatricula = esActivo
                 ? `<span style="background: #d1fae5; color: #065f46; padding: 4px 8px; border-radius: 4px; font-weight: bold; font-size: 0.8rem; border: 1px solid #a7f3d0;">ACTIVO</span>`
                 : `<span style="background: #fee2e2; color: #991b1b; padding: 4px 8px; border-radius: 4px; font-weight: bold; font-size: 0.8rem; border: 1px solid #fca5a5;">INACTIVO</span>`;
 
+            // 💡 ID CLAVE: Usamos el usuario_id (el ID de la cuenta raíz)
+            const idCorrecto = est.usuario_id || est.id;
+
             tr.innerHTML = `
                 <td>${est.id}</td>
                 <td>${est.cedula || '---'}</td>
-                <td><strong>${est.nombre}</strong></td>
+                <td><strong>${est.nombre || 'Sin Nombre'}</strong></td>
                 <td>${est.carrera || 'No Asignada'}</td>
-                <td style="text-align: center;">${est.anio_semestre || 'No Asignado'}</td>
+                <td style="text-align: center;">${est.anio_semestre || 'No asignado'}</td>
                 <td style="text-align: center;">${badgeMatricula}</td>
                 <td style="text-align: center;">
-                    <button style="background: #003366; color:white; border:none; padding: 6px 12px; border-radius:4px; cursor:pointer; font-weight:bold; font-size:0.8rem;" onclick="gestionarAlumno('${est.id}')">
+                    <button style="background: #003366; color:white; border:none; padding: 6px 12px; border-radius:4px; cursor:pointer; font-weight:bold; font-size:0.8rem;" onclick="gestionarAlumno('${idCorrecto}')">
                         <i class="fas fa-cog"></i> Gestionar
                     </button>
-                    <button style="background: #ef4444; color:white; border:none; padding: 6px 10px; border-radius:4px; cursor:pointer; margin-left:5px; font-size:0.8rem;" onclick="eliminarEstudiante('${est.id}')">
+                    <button style="background: #ef4444; color:white; border:none; padding: 6px 10px; border-radius:4px; cursor:pointer; margin-left:5px; font-size:0.8rem;" onclick="eliminarEstudiante('${idCorrecto}')">
                         <i class="fas fa-trash-alt"></i>
                     </button>
                 </td>
@@ -65,12 +62,10 @@ async function cargarListaEstudiantes() {
     }
 }
 
-// 📊 2. Calcular indicadores (Corregido para apuntar a tus elementos reales del HTML)
 function actualizarContadoresDinamicos(estudiantes) {
     const totalEstudiantes = estudiantes.length;
     const activos = estudiantes.filter(e => e.estado === 'ACTIVO' || e.estado === 'activo' || e.estado === true).length;
 
-    // Vinculados con las tarjetas de tu captura de pantalla
     const kpiTotalElement = document.getElementById('count-total-estudiantes');
     const kpiActivosElement = document.getElementById('count-activos-estudiantes');
 
@@ -78,7 +73,7 @@ function actualizarContadoresDinamicos(estudiantes) {
     if (kpiActivosElement) kpiActivosElement.innerText = activos;
 }
 
-// 🎓 3. Cargar las carreras dinámicamente desde PostgreSQL al Select
+// 🎓 2. Cargar las carreras
 async function cargarCarrerasEnSelect() {
     const selectCarrera = document.getElementById('est-carrera');
     if (!selectCarrera) return;
@@ -87,9 +82,7 @@ async function cargarCarrerasEnSelect() {
         const respuesta = await fetch(`${API_BASE_URL}/admin/obtener_carreras`);
         if (respuesta.ok) {
             const carreras = await respuesta.json();
-            
             selectCarrera.innerHTML = '<option value="">-- Seleccionar Carrera --</option>';
-            
             carreras.forEach(carrera => {
                 const option = document.createElement('option');
                 option.value = carrera.id;
@@ -98,106 +91,131 @@ async function cargarCarrerasEnSelect() {
             });
         }
     } catch (error) {
-        console.error("❌ Error al estirar carreras para el select:", error);
+        console.error("❌ Error al estirar carreras:", error);
     }
 }
 
-// ➕ 4. Procesar y guardar el formulario de matrícula
+// 🛠️ 3. Guardar Cambios de Edición (PUT)
 function inicializarEventosFormulario() {
     const formRegistro = document.getElementById('form-registro-estudiante');
     if (formRegistro) {
         formRegistro.addEventListener('submit', async (e) => {
             e.preventDefault();
 
+            const inputId = document.getElementById('est-id');
+            const selectCarrera = document.getElementById('est-carrera');
+            const selectSemestre = document.getElementById('est-semestre');
+            const selectEstado = document.getElementById('est-estado');
+
+            if (!inputId || !inputId.value) {
+                alert("Por favor, seleccione un estudiante de la lista usando el botón 'Gestionar'.");
+                return;
+            }
+
             const datos = {
-                cedula: document.getElementById('est-cedula').value.trim(),
-                nombre: document.getElementById('est-nombre').value.trim().toUpperCase(),
-                carrera_id: document.getElementById('est-carrera').value, 
-                estado: document.getElementById('est-estado').value
+                usuario_id: parseInt(inputId.value, 10), 
+                carrera_id: selectCarrera.value ? parseInt(selectCarrera.value, 10) : null, 
+                semestre: selectSemestre.value ? parseInt(selectSemestre.value, 10) : null,
+                estado: selectEstado.value
             };
 
             try {
-                const respuesta = await fetch(`${API_BASE_URL}/admin/registrar_estudiante`, {
-                    method: 'POST',
+                const respuesta = await fetch(`${API_BASE_URL}/admin/actualizar_matricula`, {
+                    method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(datos)
                 });
 
-                const resultado = await respuesta.json();
-
                 if (respuesta.ok) {
-                    alert("¡Matrícula guardada con éxito en PostgreSQL!");
-                    if (typeof window.cerrarModal === 'function') {
-                        window.cerrarModal(); 
-                    } else {
-                        const modal = document.getElementById('modal-estudiante');
-                        if (modal) modal.style.display = 'none';
-                    }
+                    alert("¡Situación académica actualizada con éxito!");
+                    document.getElementById('modal-estudiante').style.display = 'none';
                     formRegistro.reset();
                     cargarListaEstudiantes();
                 } else {
-                    alert("Error del servidor: " + resultado.mensaje);
+                    const resultado = await respuesta.json().catch(() => ({ error: 'Error desconocido.' }));
+                    alert("Error al actualizar: " + (resultado.error || 'No se pudo guardar los cambios.'));
                 }
             } catch (error) {
-                console.error("Error al enviar el formulario:", error);
-                alert("No se pudo conectar con el backend para guardar.");
+                console.error("Error en la conexión:", error);
+                alert("No se pudo conectar con el backend.");
             }
         });
     }
 }
 
-// 🗑️ 5. Eliminar/Anular matrícula de la base de datos
+// 🗑️ Modificación de la función de eliminación (Para la Opción B)
 window.eliminarEstudiante = async (idUsuario) => {
-    if (confirm("¿Estás seguro de que deseas anular y eliminar la matrícula de este estudiante?")) {
+    if (confirm("⚠️ ¿Estás seguro de que deseas ELIMINAR COMPLETAMENTE a este estudiante?\nSe borrará su matrícula y su cuenta de acceso, por lo que YA NO podrá ingresar al sistema.")) {
         try {
             const respuesta = await fetch(`${API_BASE_URL}/admin/eliminar_estudiante/${idUsuario}`, {
                 method: 'DELETE'
             });
 
+            const resultado = await respuesta.json();
+
             if (respuesta.ok) {
-                alert("Matrícula removida correctamente de la base de datos.");
-                cargarListaEstudiantes();
+                alert(resultado.mensaje || "Estudiante removido del sistema.");
+                cargarListaEstudiantes(); // Recarga la grilla visual al instante
             } else {
-                alert("El servidor no permitió eliminar la matrícula.");
+                alert("No se pudo eliminar: " + resultado.mensaje);
             }
         } catch (error) {
             console.error("Error al eliminar estudiante:", error);
-            alert("Error de red al intentar eliminar.");
+            alert("Error de conexión con el servidor.");
         }
     }
 };
 
-// 🔍 6. Buscador en tiempo real
+window.depurarAlumnosInactivos = async () => {
+    if (confirm("¿Deseas escanear y borrar definitivamente a los alumnos que lleven más de 6 meses inactivos en el sistema?")) {
+        try {
+            const respuesta = await fetch(`${API_BASE_URL}/admin/limpiar_inactivos_antiguos`, {
+                method: 'DELETE'
+            });
+            const resultado = await respuesta.json();
+            alert(resultado.mensaje);
+            cargarListaEstudiantes();
+        } catch (error) {
+            console.error("Error al depurar inactivos:", error);
+        }
+    }
+};
+
+// 🔍 5. Buscador
 window.filtrarEstudiantes = () => {
     if (!tablaCuerpo) return;
     const texto = document.getElementById('buscar-alumno').value.toLowerCase();
     const filas = tablaCuerpo.getElementsByTagName('tr');
-
     for (let i = 0; i < filas.length; i++) {
         const textoFila = filas[i].textContent.toLowerCase();
         filas[i].style.display = textoFila.includes(texto) ? '' : 'none';
     }
 };
 
-// ⚙️ 7. BOTÓN GESTIONAR FUNCIONAL (Sincronizado y activo)
+// ⚙️ 6. Botón Gestionar
 window.gestionarAlumno = async (id) => {
     try {
         const respuesta = await fetch(`${API_BASE_URL}/admin/obtener_estudiantes`);
         if (!respuesta.ok) throw new Error("Error de comunicación");
         
         const estudiantes = await respuesta.json();
-        const alumnoSelec = estudiantes.find(e => e.id == id);
+        const alumnoSelec = estudiantes.find(e => e.usuario_id == id || e.id == id);
         
         if (alumnoSelec) {
-            alert(`Panel de Gestión Académica:\n\n` +
-                  `• ID Sistema: ${alumnoSelec.id}\n` +
-                  `• Alumno: ${alumnoSelec.nombre}\n` +
-                  `• Especialidad: ${alumnoSelec.carrera}\n` +
-                  `• Cursado: ${alumnoSelec.anio_semestre}\n` +
-                  `• Estado de Matrícula: ${alumnoSelec.estado}`);
+            document.getElementById('modal-estudiante').style.display = 'flex';
+            
+            // Seteamos el ID correcto (el usuario_id)
+            document.getElementById('est-id').value = alumnoSelec.usuario_id || alumnoSelec.id;
+            document.getElementById('est-cedula').value = alumnoSelec.cedula || '---';
+            document.getElementById('est-nombre').value = alumnoSelec.nombre || '';
+            document.getElementById('est-carrera').value = alumnoSelec.carrera_id || '';
+            document.getElementById('est-semestre').value = alumnoSelec.anio_semestre || '';
+            
+            const esActivo = alumnoSelec.estado === 'ACTIVO' || alumnoSelec.estado === 'activo' || alumnoSelec.estado === true;
+            document.getElementById('est-estado').value = esActivo ? 'ACTIVO' : 'INACTIVO';
         }
     } catch (error) {
         console.error("Error al gestionar el alumno:", error);
-        alert("❌ No se pudo conectar con el servidor para gestionar al estudiante.");
+        alert("❌ No se pudo cargar los datos del estudiante.");
     }
 };

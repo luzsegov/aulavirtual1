@@ -270,53 +270,44 @@ app.get('/api/obtener_matricula_alumno', async (req, res) => {
     }
 });
 
-// ==========================================================================
-// 🎓 RUTA 1: EL PROPIO ALUMNO SE INSCRIBE (Valida la clave de la materia)
-// ==========================================================================
-app.post('/api/matricular_alumno', async (req, res) => {
-    const { usuario_id, carrera_id, materia_id, semestre, clave_seguridad } = req.body; 
+app.post('/api/alumno/acceso_materia', async (req, res) => {
+    const { usuario_id, materia_id, clave_seguridad } = req.body;
 
-    if (!usuario_id || !materia_id) {
-        return res.status(400).json({ error: 'Faltan parámetros obligatorios.' });
+    if (!materia_id || !clave_seguridad) {
+        return res.status(400).json({ success: false, error: 'Código requerido.' });
     }
 
     try {
-        // 1. Buscamos la clave en la tabla materias
-        const materiaQuery = `SELECT id, clave_seguridad FROM materias WHERE id = CAST($1 AS INTEGER)`;
-        const materiaResult = await pool.query(materiaQuery, [materia_id]);
+        const queryText = 'SELECT clave_seguridad FROM materias WHERE id = CAST($1 AS INTEGER)';
+        const result = await pool.query(queryText, [parseInt(materia_id, 10)]);
 
-        if (materiaResult.rows.length === 0) {
-            return res.status(404).json({ error: 'La materia especificada no existe.' });
+        if (result.rowCount === 0) {
+            return res.status(404).json({ success: false, error: 'La asignatura no existe.' });
         }
 
-        const claveSistema = materiaResult.rows[0].clave_seguridad;
+        const claveReal = result.rows[0].clave_seguridad;
 
-        // 2. Validamos de forma estricta la clave que ingresó el alumno
-        if (claveSistema && claveSistema.trim() !== "") {
-            if (!clave_seguridad || clave_seguridad.trim() !== claveSistema.trim()) {
-                return res.status(400).json({ error: 'La clave de acceso a esta asignatura es incorrecta.' });
-            }
+        if (clave_seguridad.trim().toUpperCase() === (claveReal ? claveReal.trim().toUpperCase() : '')) {
+            
+            // 🔓 Guardamos de forma permanente en la tabla breve materia_vinculada
+            const insertInscripcion = `
+                INSERT INTO materia_vinculada (usuario_id, materia_id)
+                VALUES (CAST($1 AS INTEGER), CAST($2 AS INTEGER))
+                ON CONFLICT (usuario_id, materia_id) DO NOTHING;
+            `;
+            await pool.query(insertInscripcion, [parseInt(usuario_id, 10), parseInt(materia_id, 10)]);
+
+            return res.status(200).json({ 
+                success: true, 
+                message: '🔓 ¡Te has unido al aula virtual con éxito!' 
+            });
+        } else {
+            return res.status(401).json({ success: false, error: 'El código de asignatura ingresado es incorrecto.' });
         }
-
-        // 3. Verificamos si ya está matriculado para no duplicar
-        const verificarQuery = `SELECT id FROM matriculas WHERE usuario_id = CAST($1 AS INTEGER) AND materia_id = CAST($2 AS INTEGER)`;
-        const existeMatricula = await pool.query(verificarQuery, [usuario_id, materia_id]);
-
-        if (existeMatricula.rows.length > 0) {
-            return res.status(400).json({ error: 'Ya te encuentras matriculado en esta materia.' });
-        }
-
-        // 4. Insertamos la matrícula activa
-        const insertarQuery = `
-            INSERT INTO matriculas (usuario_id, carrera_id, materia_id, semestre, estado)
-            VALUES (CAST($1 AS INTEGER), $2 ? CAST($2 AS INTEGER) : null, CAST($3 AS INTEGER), $4, 'activo');
-        `;
-        await pool.query(insertarQuery, [usuario_id, carrera_id || null, materia_id, semestre || '1']);
-        return res.sendStatus(201);
 
     } catch (error) {
-        console.error('❌ Error en matriculación de Alumno:', error.message);
-        return res.status(500).json({ error: 'Error al procesar la inscripción.' });
+        console.error('❌ Error en el proceso de inscripción:', error.message);
+        return res.status(500).json({ success: false, error: 'Error interno en el servidor.' });
     }
 });
 
@@ -829,6 +820,50 @@ app.get('/api/lista_materias', async (req, res) => {
     }
 });
 
+app.get('/api/alumno/mis_materias/:usuario_id', async (req, res) => {
+    const usuarioId = req.params.usuario_id;
+
+    try {
+        const consultaMatricula = `
+            SELECT carrera_id, semestre, estado 
+            FROM matriculas 
+            WHERE usuario_id = CAST($1 AS INTEGER);
+        `;
+        const resMatricula = await pool.query(consultaMatricula, [parseInt(usuarioId, 10)]);
+
+        if (resMatricula.rowCount === 0 || resMatricula.rows[0].estado !== 'ACTIVO') {
+            return res.status(200).json({ status: 'sin_matricula', materias: [] });
+        }
+
+        const { carrera_id, semestre } = resMatricula.rows[0];
+
+        // 💡 Usamos el nuevo nombre breve: materia_vinculada
+        const consultaMaterias = `
+            SELECT m.id, m.nombre, m.semestre, u.nombre AS docente_nombre,
+                   EXISTS (
+                       SELECT 1 FROM materia_vinculada mv 
+                       WHERE mv.materia_id = m.id AND mv.usuario_id = CAST($1 AS INTEGER)
+                   ) AS ya_inscrito
+            FROM materias m
+            LEFT JOIN usuarios u ON m.docente_id = u.id
+            WHERE m.carrera_id = CAST($2 AS INTEGER) 
+              AND m.semestre = CAST($3 AS INTEGER)
+            ORDER BY m.nombre ASC;
+        `;
+        
+        const resMaterias = await pool.query(consultaMaterias, [parseInt(usuarioId, 10), carrera_id, semestre]);
+
+        return res.status(200).json({
+            status: 'ok',
+            materias: resMaterias.rows
+        });
+
+    } catch (error) {
+        console.error('❌ Error al cargar materias del alumno:', error.message);
+        return res.status(500).json({ error: 'Error interno del servidor.' });
+    }
+});
+
 /*RUTA: CONTADORES ESTADÍSTICOS (PARA EL DASHBOARD) */
 app.get('/api/contadores', async (req, res) => {
     try {
@@ -1126,19 +1161,39 @@ app.post('/api/admin/registrar_estudiante', async (req, res) => {
     }
 });
 
-/* ENDPOINT PARA ELIMINAR/ANULAR MATRÍCULA (DELETE) */
 app.delete('/api/admin/eliminar_estudiante/:id', async (req, res) => {
     const usuarioId = req.params.id;
 
+    if (!usuarioId || usuarioId === 'undefined' || usuarioId === 'null') {
+        return res.status(400).json({ success: false, mensaje: 'ID de estudiante no válido.' });
+    }
     try {
-        // desactivamos o removemos su matrícula activa para que ya no figure en la lista académica.
-        await pool.query('DELETE FROM matriculas WHERE usuario_id = CAST($1 AS INTEGER)', [usuarioId]);
-        await pool.query('DELETE FROM estudiantes WHERE usuario_id = CAST($1 AS INTEGER)', [usuarioId]);
-        
-        return res.status(200).json({ success: true, mensaje: 'Matrícula eliminada correctamente.' });
+        console.log(`🗑️ [BD] Iniciando borrado en cadena para el usuario_id: ${usuarioId}`);
+
+        // 1. Primero borramos la matrícula (por integridad de llaves foráneas si aplica)
+        await pool.query(`
+            DELETE FROM matriculas 
+            WHERE usuario_id = CAST($1 AS INTEGER) OR id = CAST($1 AS INTEGER)
+        `, [parseInt(usuarioId, 10)]);
+
+        const resultadoEstudiantes = await pool.query(`
+            DELETE FROM estudiantes 
+            WHERE usuario_id = CAST($1 AS INTEGER)
+        `, [parseInt(usuarioId, 10)]);
+
+        console.log(`📊 [BD] Limpieza exitosa en tablas académicas.`);
+
+        return res.status(200).json({ 
+            success: true, 
+            mensaje: 'El estudiante y sus registros académicos fueron eliminados correctamente.' 
+        });
+
     } catch (error) {
-        console.error('❌ Error al eliminar matrícula:', error.message);
-        return res.status(500).json({ success: false, mensaje: 'No se pudo eliminar la matrícula.' });
+        console.error('❌ Error crítico en el borrado en cadena:', error.message);
+        return res.status(500).json({ 
+            success: false, 
+            mensaje: 'Error interno al procesar la eliminación completa: ' + error.message 
+        });
     }
 });
 
@@ -1348,111 +1403,208 @@ app.get('/api/admin/obtener_matriculas', async (req, res) => {
     }
 });
 
-// ENDPOINT HÍBRIDO UNIFICADO: REGISTRAR MATRÍCULA (Para Alumno y Admin)
-
+// REGISTRAR ESTUDIANTE Y MATRÍCULA 
 app.post('/api/admin/registrar_matricula', async (req, res) => {
-    // Alumno envía: usuario_id, carrera_id, llave_acceso (que es la clave de la materia)
-    // Admin envía: usuario_id, carrera_id, semestre
-    const { usuario_id, carrera_id, llave_acceso, semestre } = req.body;
+    const { usuario_id, carrera_id, semestre } = req.body;
 
     if (!usuario_id || !carrera_id) {
-        return res.status(400).json({ success: false, error: 'Faltan parámetros obligatorios: usuario_id o carrera_id.' });
+        return res.status(400).json({ error: 'Faltan parámetros obligatorios (usuario_id o carrera_id).' });
     }
 
     try {
-        
-        if (llave_acceso !== undefined && llave_acceso !== null && llave_acceso !== "") {
-            
-            // 1. BUSCAMOS EN LA TABLA MATERIAS (Donde sí existe la columna clave_seguridad)
-            // Buscamos una materia que coincida con esa clave de seguridad
-            const materiaQuery = `SELECT id, clave_seguridad, semestre FROM materias WHERE clave_seguridad = $1`;
-            const materiaResult = await pool.query(materiaQuery, [llave_acceso.trim()]);
+        // 1. Validamos que no tenga ya asignado ese semestre en esa carrera
+        const verificarQuery = `
+            SELECT id FROM matriculas 
+            WHERE usuario_id = CAST($1 AS INTEGER) 
+              AND carrera_id = CAST($2 AS INTEGER) 
+              AND semestre = $3
+        `;
+        const existe = await pool.query(verificarQuery, [usuario_id, carrera_id, semestre || '1']);
 
-            if (materiaResult.rows.length === 0) {
-                return res.status(400).json({ success: false, error: 'La clave de acceso introducida no pertenece a ninguna materia activa.' });
-            }
-
-            const materiaEncontrada = materiaResult.rows[0];
-            const materia_id = materiaEncontrada.id;
-            const semestreMateria = materiaEncontrada.semestre || '1';
-
-            // 2. Verificar si el alumno ya está matriculado en esa materia específica
-            const verificarMatriculaQuery = `
-                SELECT id FROM matriculas 
-                WHERE usuario_id = CAST($1 AS INTEGER) 
-                  AND materia_id = CAST($2 AS INTEGER)
-            `;
-            const existeMatricula = await pool.query(verificarMatriculaQuery, [usuario_id, materia_id]);
-
-            if (existeMatricula.rows.length > 0) {
-                return res.status(400).json({ success: false, error: 'Ya estás matriculado en esta materia.' });
-            }
-
-            // 3. Insertar matrícula del alumno vinculando la MATERIA encontrada
-            const insertarAlumnoQuery = `
-                INSERT INTO matriculas (usuario_id, carrera_id, materia_id, semestre, estado)
-                VALUES (CAST($1 AS INTEGER), CAST($2 AS INTEGER), CAST($3 AS INTEGER), $4, 'activo');
-            `;
-            await pool.query(insertarAlumnoQuery, [usuario_id, carrera_id, materia_id, semestreMateria]);
-            
-            return res.status(201).json({ success: true, message: '¡Te has matriculado a la materia exitosamente!' });
-        } 
-        
-        // -----------------------------------------------------------------
-        // CASO B: Es el Administrador desde admin_pagos.js (Inscripción Directa por Carrera)
-        // -----------------------------------------------------------------
-        else {
-            // 1. Verificar duplicados globales por Carrera y Semestre (materia_id es NULL para el Admin)
-            const verificarGlobalQuery = `
-                SELECT id FROM matriculas 
-                WHERE usuario_id = CAST($1 AS INTEGER) 
-                  AND carrera_id = CAST($2 AS INTEGER) 
-                  AND semestre = $3
-                  AND materia_id IS NULL
-            `;
-            const existeGlobal = await pool.query(verificarGlobalQuery, [
-                usuario_id, 
-                parseInt(carrera_id, 10), 
-                semestre || '1'
-            ]);
-
-            if (existeGlobal.rows.length > 0) {
-                return res.status(400).json({ error: 'El estudiante ya se encuentra matriculado en esta carrera y semestre.' });
-            }
-
-            // 2. Insertar matrícula institucional del Admin (materia_id queda en NULL)
-            const insertarGlobalQuery = `
-                INSERT INTO matriculas (usuario_id, carrera_id, materia_id, semestre, estado)
-                VALUES (CAST($1 AS INTEGER), CAST($2 AS INTEGER), null, $3, 'activo');
-            `;
-            await pool.query(insertarGlobalQuery, [
-                usuario_id, 
-                parseInt(carrera_id, 10), 
-                semestre || '1'
-            ]);
-            
-            return res.sendStatus(201);
+        if (existe.rows.length > 0) {
+            return res.status(400).json({ error: 'Este estudiante ya se encuentra matriculado en esta carrera y semestre.' });
         }
 
+        // 2. Insertamos la matrícula de forma limpia asignándole el estado 'activo' propio de la matrícula
+        const insertarQuery = `
+            INSERT INTO matriculas (usuario_id, carrera_id, semestre, estado)
+            VALUES (CAST($1 AS INTEGER), CAST($2 AS INTEGER), $3, 'activo');
+        `;
+        await pool.query(insertarQuery, [usuario_id, carrera_id, semestre || '1']);
+        
+        return res.sendStatus(201); // Éxito, responde al frontend para cerrar el modal
+
     } catch (error) {
-        console.error('❌ Error crítico en proceso de matriculación unificado:', error.message);
-        return res.status(500).json({ success: false, error: 'Error interno al procesar el registro.' });
+        console.error('❌ Error al registrar matrícula:', error.message);
+        return res.status(500).json({ error: 'Error interno del servidor al guardar la matrícula.' });
     }
 });
 
-// 3. DAR DE BAJA O REMOVER REGISTRO (DELETE)
-app.delete('/api/admin/eliminar_matricula/:id', async (req, res) => {
-    const { id } = req.params;
+/* ACTUALIZAR O RE-MATRICULAR */
+app.put('/api/admin/actualizar_matricula', async (req, res) => {
+    const { usuario_id, carrera_id, semestre, estado } = req.body;
+
+    if (!usuario_id) {
+        return res.status(400).json({ error: 'El ID del usuario es requerido.' });
+    }
+
     try {
-        await pool.query('DELETE FROM materias WHERE id = CAST($1 AS INTEGER)', [parseInt(id, 10)]); // Cambiado a tabla matriculas de forma lógica:
-        await pool.query('DELETE FROM matriculas WHERE id = CAST($1 AS INTEGER)', [parseInt(id, 10)]);
-        return res.sendStatus(200);
+        console.log(`📝 [BD] Sincronizando historial para usuario_id: ${usuario_id}`);
+
+        // 1. SOLUCIÓN LLAVE FORÁNEA: Asegurar que exista en la tabla estudiantes primero
+        const verificarEstudiante = await pool.query(
+            'SELECT COUNT(*) FROM estudiantes WHERE usuario_id = CAST($1 AS INTEGER)', 
+            [parseInt(usuario_id, 10)]
+        );
+
+        if (parseInt(verificarEstudiante.rows[0].count, 10) === 0) {
+            console.log(`➕ [BD] Insertando registro base en estudiantes para ID: ${usuario_id}`);
+            await pool.query(
+                'INSERT INTO estudiantes (usuario_id) VALUES (CAST($1 AS INTEGER))', 
+                [parseInt(usuario_id, 10)]
+            );
+        }
+
+        // 2. VERIFICAR MATRÍCULA: Comprobamos si ya tiene una fila en matriculas
+        const verificarMatricula = await pool.query(
+            'SELECT COUNT(*) FROM matriculas WHERE usuario_id = CAST($1 AS INTEGER)',
+            [parseInt(usuario_id, 10)]
+        );
+
+        const tieneMatricula = parseInt(verificarMatricula.rows[0].count, 10) > 0;
+
+        if (tieneMatricula) {
+            // 🔄 SI YA EXISTE: Hacemos un UPDATE tradicional y limpio
+            console.log(`🔄 [BD] Actualizando matrícula existente para el usuario_id: ${usuario_id}`);
+            const queryUpdate = `
+                UPDATE matriculas 
+                SET carrera_id = CAST($2 AS INTEGER),
+                    semestre = CAST($3 AS INTEGER),
+                    estado = $4,
+                    fecha_matricula = NOW()
+                WHERE usuario_id = CAST($1 AS INTEGER);
+            `;
+            await pool.query(queryUpdate, [
+                parseInt(usuario_id, 10),
+                carrera_id ? parseInt(carrera_id, 10) : null,
+                semestre ? parseInt(semestre, 10) : null,
+                estado || 'INACTIVO'
+            ]);
+
+        } else {
+            // ➕ SI NO EXISTE: Hacemos un INSERT directo de la nueva fila
+            console.log(`➕ [BD] Insertando nueva matrícula para el usuario_id: ${usuario_id}`);
+            const queryInsert = `
+                INSERT INTO matriculas (usuario_id, carrera_id, semestre, estado, fecha_matricula)
+                VALUES (CAST($1 AS INTEGER), CAST($2 AS INTEGER), CAST($3 AS INTEGER), $4, NOW());
+            `;
+            await pool.query(queryInsert, [
+                parseInt(usuario_id, 10),
+                carrera_id ? parseInt(carrera_id, 10) : null,
+                semestre ? parseInt(semestre, 10) : null,
+                estado || 'INACTIVO'
+            ]);
+        }
+
+        console.log(`✅ [BD] Proceso finalizado con éxito para el usuario ${usuario_id}`);
+        return res.status(200).json({ 
+            success: true, 
+            mensaje: 'Situación académica guardada y actualizada con éxito en la base de datos.' 
+        });
+
     } catch (error) {
-        return res.status(500).json({ error: error.message });
+        console.error('❌ Error crítico al actualizar situación académica:', error.message);
+        return res.status(500).json({ 
+            error: 'Error interno del servidor al procesar la actualización del estudiante: ' + error.message 
+        });
     }
 });
 
-// 4. AUXILIAR: OBTENER ALUMNOS COMPLETO
+app.delete('/api/admin/eliminar_estudiante/:id', async (req, res) => {
+    const usuarioId = req.params.id;
+
+    if (!usuarioId || usuarioId === 'undefined' || usuarioId === 'null') {
+        return res.status(400).json({ success: false, mensaje: 'ID de estudiante no válido.' });
+    }
+
+    try {
+        console.log(`🗑️ [BD] Iniciando borrado total (Opción B) para el usuario_id: ${usuarioId}`);
+
+        // 1. Limpiamos las entregas de tareas
+        await pool.query('DELETE FROM entregas WHERE usuario_id = CAST($1 AS INTEGER)', [parseInt(usuarioId, 10)]);
+
+        // 2. Limpiamos asistencias
+        await pool.query('DELETE FROM asistencias WHERE usuario_id = CAST($1 AS INTEGER)', [parseInt(usuarioId, 10)]);
+
+        // 3. Limpiamos la tabla de matriculas
+        await pool.query('DELETE FROM matriculas WHERE usuario_id = CAST($1 AS INTEGER)', [parseInt(usuarioId, 10)]);
+
+        // 4. Limpiamos la tabla de estudiantes
+        await pool.query('DELETE FROM estudiantes WHERE usuario_id = CAST($1 AS INTEGER)', [parseInt(usuarioId, 10)]);
+
+        // 5. ELIMINACIÓN DE RAÍZ: Borramos la cuenta para que NO pueda loguearse más
+        const resultadoRaiz = await pool.query('DELETE FROM usuarios WHERE id = CAST($1 AS INTEGER)', [parseInt(usuarioId, 10)]);
+
+        if (resultadoRaiz.rowCount === 0) {
+            return res.status(404).json({ success: false, mensaje: 'El usuario ya no existía en la tabla raíz.' });
+        }
+
+        console.log(`📊 [BD] Usuario ${usuarioId} expulsado completamente del sistema.`);
+        return res.status(200).json({ 
+            success: true, 
+            mensaje: 'Estudiante y cuenta de acceso eliminados por completo del sistema.' 
+        });
+
+    } catch (error) {
+        console.error('❌ Error crítico en el borrado total:', error.message);
+        return res.status(500).json({ success: false, mensaje: 'Error al eliminar: ' + error.message });
+    }
+});
+
+
+/* ==========================================================================
+   📌 LIMPIEZA AUTOMÁTICA: BORRAR ALUMNOS INACTIVOS POR MUCHO TIEMPO
+   ========================================================================== */
+app.delete('/api/admin/limpiar_inactivos_antiguos', async (req, res) => {
+    try {
+        console.log(`🧹 [BD] Ejecutando purga de usuarios inactivos por tiempo prolongado...`);
+
+        // Buscamos los IDs de usuarios cuya matrícula esté INACTIVA y haya sido creada hace más de 6 meses
+        // (Podés cambiar '6 months' por '1 year' o el tiempo que consideres)
+        const buscarInactivosQuery = `
+            SELECT usuario_id FROM matriculas 
+            WHERE estado = 'INACTIVO' 
+            AND fecha_matricula < NOW() - INTERVAL '6 months';
+        `;
+        const { rows: inactivos } = await pool.query(buscarInactivosQuery);
+
+        if (inactivos.length === 0) {
+            return res.status(200).json({ success: true, mensaje: 'No se encontraron alumnos inactivos antiguos para depurar.' });
+        }
+
+        // Borramos en cascada para cada usuario inactivo encontrado
+        for (let alumno of inactivos) {
+            const uid = alumno.usuario_id;
+            await pool.query('DELETE FROM entregas WHERE usuario_id = $1', [uid]);
+            await pool.query('DELETE FROM asistencias WHERE usuario_id = $1', [uid]);
+            await pool.query('DELETE FROM matriculas WHERE usuario_id = $1', [uid]);
+            await pool.query('DELETE FROM estudiantes WHERE usuario_id = $1', [uid]);
+            await pool.query('DELETE FROM usuarios WHERE id = $1', [uid]);
+        }
+
+        console.log(`✅ [BD] Se eliminaron permanentemente ${inactivos.length} cuentas inactivas.`);
+        return res.status(200).json({ 
+            success: true, 
+            mensaje: `Se eliminaron con éxito ${inactivos.length} estudiantes inactivos de larga duración.` 
+        });
+
+    } catch (error) {
+        console.error('❌ Error en la depuración automática:', error.message);
+        return res.status(500).json({ success: false, mensaje: 'Error interno en la depuración.' });
+    }
+});
+
+// OBTENER ALUMNOS COMPLETO
 app.get('/api/admin/obtener_estudiantes_completo', async (req, res) => {
     try {
         const queryText = `
