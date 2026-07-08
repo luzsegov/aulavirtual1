@@ -6,18 +6,61 @@ import path from 'path';
 import fs from 'fs';
 import multer from 'multer';
 import bcrypt from 'bcryptjs';
+import { fileURLToPath } from 'url';
+
 const { Pool } = pg;
 
+// 📐 1. CONFIGURACIÓN CORRECTA DE RUTAS ABSOLUTAS PARA ES MODULES
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+// 🚀 2. INICIALIZAR EXPRESS Y POSTGRESQL PRIMERO (Evita errores de "cannot access before initialization")
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 
-// Asegurar existencia del directorio de uploads
+const pool = new Pool({
+    user: process.env.DB_USER || 'postgres',
+    host: process.env.DB_HOST || 'localhost',
+    database: process.env.DB_NAME || 'aula_virtual',
+    password: process.env.DB_PASSWORD,
+    port: Number(process.env.DB_PORT) || 5432,
+    max: 20, 
+    idleTimeoutMillis: 30000, 
+    connectionTimeoutMillis: 10000,
+});
+
+// 📁 3. GESTIÓN Y ASEGURAMIENTO DE CARPETAS FÍSICAS
+// Carpeta exclusiva para tareas de alumnos (PDF, Word, etc.)
+const dirEntregas = path.resolve(__dirname, 'uploads/entregas');
+if (!fs.existsSync(dirEntregas)) {
+    fs.mkdirSync(dirEntregas, { recursive: true });
+    console.log('📁 Carpeta "uploads/entregas" creada correctamente para las tareas.');
+}
+
+// Directorio legacy para imágenes de perfil, etc.
 const uploadsDir = path.resolve('legacy/uploads');
 if (!fs.existsSync(uploadsDir)) {
     fs.mkdirSync(uploadsDir, { recursive: true });
 }
 
-// Configuración de almacenamiento de archivos con Multer
+// 📦 4. CONFIGURACIONES DE MULTER (MIDDLEWARES DE ALMACENAMIENTO)
+// Multer 1: Exclusivo para Tareas
+const storageTareas = multer.diskStorage({
+    destination: (req, file, cb) => {
+        cb(null, dirEntregas);
+    },
+    filename: (req, file, cb) => {
+        const unicoSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+        const ext = path.extname(file.originalname);
+        cb(null, `${unicoSuffix}${ext}`);
+    }
+});
+const uploadTarea = multer({
+    storage: storageTareas,
+    limits: { fileSize: 15 * 1024 * 1024 } 
+});
+
+// Multer 2: Exclusivo para Imágenes Legacy
 const storage = multer.diskStorage({
     destination: (req, file, cb) => cb(null, uploadsDir),
     filename: (req, file, cb) => {
@@ -26,12 +69,11 @@ const storage = multer.diskStorage({
             'image/png': '.png',
             'image/webp': '.webp'
         };
-        const ext = extensions[file.mimetype];
+        const ext = extensions[file.mimetype] || '.jpg';
         const safeName = `${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`;
         cb(null, safeName);
     }
 });
-
 const upload = multer({
     storage,
     limits: { fileSize: 3 * 1024 * 1024 },
@@ -42,13 +84,17 @@ const upload = multer({
     }
 });
 
-// Middlewares globales
+// 🌐 5. MIDDLEWARES GLOBALES Y CARPETAS ESTÁTICAS
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true })); 
+
+// Servir carpetas estáticas para acceso desde el navegador
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+app.use('/legacy/uploads', express.static(uploadsDir));
 app.use(express.static(path.resolve('legacy')));
 
-// Servir la página de inicio desde la carpeta legacy
+// 📌 6. RUTAS BÁSICAS DE INICIO Y SALUD DEL SISTEMA
 app.get('/', (req, res) => {
     res.sendFile(path.resolve('legacy/Index.html'));
 });
@@ -60,18 +106,6 @@ app.get('/api/health', async (req, res) => {
     } catch {
         return res.status(503).json({ status: 'DEGRADED', database: 'disconnected' });
     }
-});
-
-// Configuración de conexión a PostgreSQL
-const pool = new Pool({
-    user: process.env.DB_USER || 'postgres',
-    host: process.env.DB_HOST || 'localhost',
-    database: process.env.DB_NAME || 'aula_virtual',
-    password: process.env.DB_PASSWORD,
-    port: Number(process.env.DB_PORT) || 5432,
-    max: 20, 
-    idleTimeoutMillis: 30000, 
-    connectionTimeoutMillis: 10000,
 });
 
 /* CONFIGURACIÓN DE ALMACENAMIENTO PARA ENTREGAS DE ALUMNOS (AGREGADO) */
@@ -1560,8 +1594,6 @@ app.delete('/api/admin/eliminar_estudiante/:id', async (req, res) => {
         return res.status(500).json({ success: false, mensaje: 'Error al eliminar: ' + error.message });
     }
 });
-
-
 /* ==========================================================================
    📌 LIMPIEZA AUTOMÁTICA: BORRAR ALUMNOS INACTIVOS POR MUCHO TIEMPO
    ========================================================================== */
@@ -1617,6 +1649,100 @@ app.get('/api/admin/obtener_estudiantes_completo', async (req, res) => {
         return res.json(resultado.rows);
     } catch (error) {
         return res.status(500).json({ error: error.message });
+    }
+});
+
+/* ENTREGA DE TAREAS */
+
+// 1. CONSULTAR ESTADO DE LA ENTREGA (Saber si el alumno ya alzó su tarea)
+app.get('/api/alumno/estado_entrega', async (req, res) => {
+    const { usuario_id, tarea_id } = req.query;
+
+    if (!usuario_id || !tarea_id) {
+        return res.status(400).json({ error: 'Faltan parámetros requeridos (usuario_id, tarea_id).' });
+    }
+
+    try {
+        const queryText = `
+            SELECT id, nombre_archivo, ruta_archivo, fecha_entrega 
+            FROM entregas_tareas 
+            WHERE usuario_id = CAST($1 AS INTEGER) AND tarea_id = CAST($2 AS INTEGER);
+        `;
+        const result = await pool.query(queryText, [parseInt(usuario_id, 10), parseInt(tarea_id, 10)]);
+
+        if (result.rowCount > 0) {
+            return res.status(200).json({ entregado: true, datos: result.rows[0] });
+        } else {
+            return res.status(200).json({ entregado: false });
+        }
+    } catch (error) {
+        console.error('❌ Error al consultar estado de entrega:', error.message);
+        return res.status(500).json({ error: 'Error interno del servidor al verificar la tarea.' });
+    }
+});
+
+// 2. REGISTRAR O ACTUALIZAR ENTREGA (Alzar archivo)
+app.post('/api/alumno/subir_entrega', uploadTarea.single('archivo_tarea'), async (req, res) => {
+    const { usuario_id, tarea_id } = req.body;
+
+    if (!req.file) {
+        return res.status(400).json({ success: false, error: 'No se ha adjuntado ningún archivo.' });
+    }
+
+    try {
+        const nombreOriginal = req.file.originalname;
+        // La ruta web que usará el frontend para abrir el archivo
+        const rutaWeb = `/uploads/entregas/${req.file.filename}`;
+
+        // Usamos ON CONFLICT por si el alumno vuelve a subir para que reemplace el registro viejo
+        const queryText = `
+            INSERT INTO entregas_tareas (usuario_id, tarea_id, nombre_archivo, ruta_archivo)
+            VALUES (CAST($1 AS INTEGER), CAST($2 AS INTEGER), $3, $4)
+            ON CONFLICT (usuario_id, tarea_id) 
+            DO UPDATE SET nombre_archivo = $3, ruta_archivo = $4, fecha_entrega = CURRENT_TIMESTAMP;
+        `;
+
+        await pool.query(queryText, [parseInt(usuario_id, 10), parseInt(tarea_id, 10), nombreOriginal, rutaWeb]);
+
+        return res.status(200).json({
+            success: true,
+            message: '🎉 ¡Tu tarea ha sido alzada con éxito!'
+        });
+
+    } catch (error) {
+        console.error('❌ Error al guardar la entrega en la base de datos:', error.message);
+        return res.status(500).json({ success: false, error: 'Error interno al procesar el archivo.' });
+    }
+});
+
+// 3. ANULAR / ELIMINAR ENTREGA (Permite al alumno borrar su entrega errónea para subir otra)
+app.delete('/api/alumno/eliminar_entrega/:id', async (req, res) => {
+    const entregaId = req.params.id;
+
+    try {
+        // Primero buscamos la ruta del archivo por si queres borrarlo físicamente del disco
+        const buscarQuery = 'SELECT ruta_archivo FROM entregas_tareas WHERE id = CAST($1 AS INTEGER);';
+        const resBuscar = await pool.query(buscarQuery, [parseInt(entregaId, 10)]);
+
+        if (resBuscar.rowCount > 0) {
+            const rutaRelativa = resBuscar.rows[0].ruta_archivo;
+            const rutaFisicaAbsoluta = path.join(__dirname, rutaRelativa);
+            
+            // Borramos el archivo físico del disco de forma segura para no llenar espacio con basura
+            if (fs.existsSync(rutaFisicaAbsoluta)) {
+                fs.unlinkSync(rutaFisicaAbsoluta);
+            }
+        }
+
+        // Borramos el registro de la base de datos
+        const deleteQuery = 'DELETE FROM entregas_tareas WHERE id = CAST($1 AS INTEGER);';
+        await pool.query(deleteQuery, [parseInt(entregaId, 10)]);
+
+        return res.status(200).json({ success: true, message: 'Entrega anulada correctamente. Ya puedes subir un nuevo archivo.' });
+
+    } catch (error) {
+        console.error('❌ Error al anular la entrega:', error.message);
+        return res.status(500).json({ success: false, error: 'No se pudo eliminar la entrega del servidor.' });
     }
 });
 
