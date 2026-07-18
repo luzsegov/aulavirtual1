@@ -44,7 +44,6 @@
         <div class="contenedor-centro-filtros">
             <section class="tarjeta-filtros-centrada">
                 <h2 class="section-title-filtros">Selecciona los Datos Académicos</h2>
-                
                 <form id="form-buscar-cursos" class="form-filtros-vertical">
                     <div class="filter-group">
                         <label for="select-carrera">Carrera / Profesorado</label>
@@ -59,7 +58,7 @@
                             <option value="">-- Seleccione un Año académico --</option>
                         </select>
                     </div>
-
+                    
                     <div class="filter-group">
                         <label for="select-materia">Materia Asignada</label>
                         <select id="select-materia" required disabled>
@@ -71,7 +70,10 @@
                         <label for="select-periodo">Periodo Lectivo</label>
                         <select id="select-periodo" required>
                             <option value="2026">2026</option>
-                            <option value="2025">2025</option>
+                            <option value="2027">2027</option>
+                            <option value="2028">2028</option>
+                            <option value="2029">2029</option>
+                            <option value="2030">2030</option>
                         </select>
                     </div>
 
@@ -97,7 +99,7 @@
                         </tr>
                     </thead>
                     <tbody id="tabla-cursos-body">
-                        </tbody>
+                    </tbody>
                 </table>
             </div>
         </section>
@@ -110,7 +112,7 @@
             
             <div class="alerta-importante">
                 <i class="fas fa-info-circle"></i> 
-                <span><strong>IMPORTANTE:</strong> Si el alumno no posee comprobante de pago verificado por administración, figurará bloqueado o como Ausente en la planilla oficial.</span>
+                <span><strong>IMPORTANTE:</strong> Si el alumno no posee un estado ACTIVO verificado por administración, la fila se mantendrá bloqueada impidiendo la carga de calificaciones.</span>
             </div>
 
             <div class="sub-filtros-planilla">
@@ -134,14 +136,13 @@
                                 <th style="text-align: center; width: 120px;">Puntaje Total</th>
                                 <th style="text-align: center; width: 140px;">Asistencia</th>
                                 <th style="text-align: center; width: 130px;">Calificación</th>
-                                <th style="width: 140px;">Num. Factura</th>
-                            </tr>
+                                <th style="width: 140px; text-align: center;">Estado / Control</th> </tr>
                         </thead>
                         <tbody id="tabla-alumnos-notas-body">
-                            </tbody>
+                        </tbody>
                     </table>
                 </div>
-
+                
                 <div class="planilla-botones-footer">
                     <button type="submit" class="btn-footer-utcd btn-guardar">
                         <i class="fas fa-save"></i> Guardar Calificaciones

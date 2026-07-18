@@ -139,7 +139,7 @@ pool.connect((err, client, release) => {
 
 /* RUTA: REGISTRO DE CUENTAS (ACTUALIZADA PARA MÚLTIPLES MATERIAS */
 app.post('/api/registrar', async (req, res) => {
-    // 👈 ACTUALIZADO: Ahora extraemos 'materias_ids' (un array) en lugar de 'materia_id'
+
     const { nombre, cedula, email, password, rol, carrera_id, materias_ids } = req.body;
 
     if (!nombre || !cedula || !email || !password || !rol) {
@@ -580,92 +580,112 @@ app.get('/api/obtener_materias_docente', async (req, res) => {
     }
 });
 
-app.get('/api/obtener_alumnos_materia', async (req, res) => {
-    const { materia_id } = req.query;
-
-    if (!materia_id || materia_id === 'null' || materia_id === 'undefined') {
-        return res.status(400).json({ success: false, mensaje: 'Falta el parámetro materia_id.' });
-    }
+// 1. ENDPOINT PARA LEER LOS ALUMNOS (Usa materia_vinculada de forma segura)
+app.get('/api/admin/calificaciones_materia', async (req, res) => {
     try {
-        // 🌟 CONSULTA OPTIMIZADA: Quitamos c.numero_factura para eliminar el error 42703
-        // Usamos COALESCE para que si no hay notas cargadas aún, devuelva 0 en vez de null
+        const { materia_id, tipo_examen } = req.query; 
+
+        if (!materia_id) {
+            return res.status(400).json({ error: "Falta el parámetro materia_id" });
+        }
+
+        const examenFiltrar = tipo_examen || 'EXAMEN';
+
         const queryText = `
             SELECT 
-                u.id AS alumno_id,
+                m.id AS matricula_id,
                 u.cedula,
-                u.nombre AS alumno_nombre,
-                mat.id AS matricula_id,
-                COALESCE(c.nota, 0) AS nota,
+                u.nombre AS estudiante_nombre,
+                COALESCE(m.estado, 'ACTIVO') AS estado_alumno,
                 COALESCE(c.puntos_obtenidos, 0) AS puntos_obtenidos,
-                COALESCE(c.asistencia, 0) AS asistencia
-            FROM usuarios u
-            INNER JOIN matriculas mat ON u.id = mat.usuario_id
-            INNER JOIN materias m ON mat.carrera_id = m.carrera_id
-            LEFT JOIN calificaciones c ON c.matricula_id = mat.id AND c.materia_id = m.id
-            WHERE m.id = CAST($1 AS INTEGER) 
-              AND LOWER(TRIM(u.rol)) LIKE '%estudiante%'
-              AND mat.estado = 'activo'
-            ORDER BY u.nombre ASC
+                COALESCE(c.total_puntos, 40) AS total_puntos,
+                COALESCE(c.nota, 1) AS nota,
+                $2 AS tipo_examen
+            FROM materia_vinculada mv
+            INNER JOIN usuarios u ON mv.usuario_id = u.id
+            INNER JOIN matriculas m ON u.id = m.usuario_id
+            LEFT JOIN calificaciones c ON m.id = c.matricula_id 
+                AND c.materia_id = mv.materia_id
+                AND c.tipo_examen = $2
+            WHERE mv.materia_id = CAST($1 AS INTEGER)
+            ORDER BY u.nombre ASC;
         `;
+
+        const resultado = await pool.query(queryText, [parseInt(materia_id, 10), examenFiltrar]);
         
-        const result = await pool.query(queryText, [materia_id]);
-        return res.status(200).json(result.rows);
-    } catch (err) {
-        console.error('Error al obtener alumnos para la planilla:', err);
-        return res.status(500).json({ 
-            success: false, 
-            mensaje: 'Error interno al obtener el listado de alumnos.' 
-        });
+        console.log(`📋 Alumnos encontrados para mostrar: ${resultado.rows.length}`);
+        return res.json(resultado.rows);
+
+    } catch (error) {
+        console.error('❌ Error al estirar datos de calificaciones:', error);
+        return res.status(500).json({ error: 'Error interno al procesar las calificaciones' });
     }
 });
 
-/* RUTA: GUARDAR CALIFICACIONES MASIVAS (PROCESAR ACTA) */
-app.post('/api/guardar_calificaciones', async (req, res) => {
-    const { calificaciones } = req.body;
-
-    if (!calificaciones || !Array.isArray(calificaciones)) {
-        return res.status(400).json({ success: false, mensaje: 'El set de datos calificados no posee un formato válido.' });
-    }
-
-    let client;
+// 2. ENDPOINT PARA GUARDAR CALIFICACIONES (SELECT + INSERT/UPDATE sin romper)
+app.post('/api/admin/guardar_calificaciones', async (req, res) => {
     try {
-        client = await pool.connect();
-        await client.query('BEGIN');
+        const { calificaciones } = req.body; 
 
-        const queryUpsert = `
-            INSERT INTO calificaciones (matricula_id, materia_id, tipo_examen, puntos_obtenidos, puntos_total, asistencia, nota, numero_factura)
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-            ON CONFLICT (matricula_id, materia_id) 
-            DO UPDATE SET 
-                tipo_examen = EXCLUDED.tipo_examen,
-                puntos_obtenidos = EXCLUDED.puntos_obtenidos,
-                puntos_total = EXCLUDED.puntos_total,
-                asistencia = EXCLUDED.asistencia,
-                nota = EXCLUDED.nota,
-                numero_factura = EXCLUDED.numero_factura;
-        `;
-
-        for (const dataNota of calificaciones) {
-            await client.query(queryUpsert, [
-                dataNota.matricula_id,
-                dataNota.materia_id,
-                dataNota.tipo_examen,
-                dataNota.puntos_obtenidos,
-                dataNota.puntos_total,
-                dataNota.asistencia,
-                dataNota.nota,
-                dataNota.numero_factura
-            ]);
+        if (!calificaciones || !Array.isArray(calificaciones)) {
+            return res.status(400).json({ error: "Datos de calificaciones inválidos" });
         }
 
-        await client.query('COMMIT');
-        return res.status(200).json({ success: true, mensaje: 'Calificaciones registradas correctamente.', message: 'Guardado exitoso.' });
-    } catch (err) {
-        if (client) await client.query('ROLLBACK');
-        console.error('❌ Error masivo guardando actas de calificaciones:', err);
-        return res.status(500).json({ success: false, mensaje: 'Fallo al almacenar de forma masiva los registros en la BD.' });
-    } finally {
-        if (client) client.release();
+        for (const calif of calificaciones) {
+            const matricula_id = parseInt(calif.matricula_id, 10);
+            const materia_id = parseInt(calif.materia_id, 10);
+            const tipo_examen = calif.tipo_examen || 'EXAMEN PARCIAL';
+            const puntos_obtenidos = parseFloat(calif.puntos_obtenidos) || 0;
+            const total_puntos = parseInt(calif.total_puntos, 10) || 40; 
+            const asistencia = calif.asistencia || 'Presente';
+            const nota = parseFloat(calif.nota) || 1.0;
+
+            if (isNaN(matricula_id) || isNaN(materia_id)) {
+                console.error("⚠️ Datos inválidos en una fila:", calif);
+                continue; 
+            }
+
+            // 1. Verificar si ya existe la calificación
+            const checkQuery = `
+                SELECT id FROM calificaciones 
+                WHERE matricula_id = $1 AND materia_id = $2 AND tipo_examen = $3;
+            `;
+            const existeReg = await pool.query(checkQuery, [matricula_id, materia_id, tipo_examen]);
+
+            if (existeReg.rows.length > 0) {
+                // 2. UPDATE explícito mapeado uno a uno
+                const updateQuery = `
+                    UPDATE calificaciones 
+                    SET puntos_obtenidos = $1, 
+                        total_puntos = $2, 
+                        asistencia = $3, 
+                        nota = $4
+                    WHERE id = $5;
+                `;
+                await pool.query(updateQuery, [puntos_obtenidos, total_puntos, asistencia, nota, existeReg.rows[0].id]);
+            } else {
+                // 3. INSERT explícito mapeado uno a uno
+                const insertQuery = `
+                    INSERT INTO calificaciones (matricula_id, materia_id, tipo_examen, puntos_obtenidos, total_puntos, asistencia, nota)
+                    VALUES ($1, $2, $3, $4, $5, $6, $7);
+                `;
+                await pool.query(insertQuery, [
+                    matricula_id, 
+                    materia_id, 
+                    tipo_examen, 
+                    puntos_obtenidos, 
+                    total_puntos, 
+                    asistencia, 
+                    nota
+                ]);
+            }
+        }
+
+        return res.json({ success: true, mensaje: "Calificaciones guardadas exitosamente" });
+
+    } catch (error) {
+        console.error('❌ Error crítico en el proceso de guardado:', error.message);
+        return res.status(500).json({ error: 'Error interno del servidor al guardar.' });
     }
 });
 
@@ -837,7 +857,7 @@ app.get('/api/materias', async (req, res) => {
     }
 });
 
-/* RUTA ALIAS: /api/lista_materias */
+
 app.get('/api/lista_materias', async (req, res) => {
     try {
         const queryText = `
@@ -1411,8 +1431,6 @@ app.get('/api/admin/obtener_carreras', async (req, res) => {
         return res.status(500).json({ error: error.message });
     }
 });
-
-/* MÓDULO DE CONTROL: REGISTRO DE MATRICULACIONES DE ALUMNOS */
 
 // 1. OBTENER LISTADO DE MATRICULADOS EN TIEMPO REAL (CON CARRERA)
 app.get('/api/admin/obtener_matriculas', async (req, res) => {
