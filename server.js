@@ -637,7 +637,6 @@ app.post('/api/admin/guardar_calificaciones', async (req, res) => {
             const tipo_examen = calif.tipo_examen || 'EXAMEN PARCIAL';
             const puntos_obtenidos = parseFloat(calif.puntos_obtenidos) || 0;
             const total_puntos = parseInt(calif.total_puntos, 10) || 40; 
-            const asistencia = calif.asistencia || 'Presente';
             const nota = parseFloat(calif.nota) || 1.0;
 
             if (isNaN(matricula_id) || isNaN(materia_id)) {
@@ -658,16 +657,15 @@ app.post('/api/admin/guardar_calificaciones', async (req, res) => {
                     UPDATE calificaciones 
                     SET puntos_obtenidos = $1, 
                         total_puntos = $2, 
-                        asistencia = $3, 
                         nota = $4
                     WHERE id = $5;
                 `;
-                await pool.query(updateQuery, [puntos_obtenidos, total_puntos, asistencia, nota, existeReg.rows[0].id]);
+                await pool.query(updateQuery, [puntos_obtenidos, total_puntos, nota, existeReg.rows[0].id]);
             } else {
                 // 3. INSERT explícito mapeado uno a uno
                 const insertQuery = `
-                    INSERT INTO calificaciones (matricula_id, materia_id, tipo_examen, puntos_obtenidos, total_puntos, asistencia, nota)
-                    VALUES ($1, $2, $3, $4, $5, $6, $7);
+                    INSERT INTO calificaciones (matricula_id, materia_id, tipo_examen, puntos_obtenidos, total_puntos, nota)
+                    VALUES ($1, $2, $3, $4, $5, $6);
                 `;
                 await pool.query(insertQuery, [
                     matricula_id, 
@@ -675,7 +673,6 @@ app.post('/api/admin/guardar_calificaciones', async (req, res) => {
                     tipo_examen, 
                     puntos_obtenidos, 
                     total_puntos, 
-                    asistencia, 
                     nota
                 ]);
             }
@@ -1585,9 +1582,6 @@ app.delete('/api/admin/eliminar_estudiante/:id', async (req, res) => {
         // 1. Limpiamos las entregas de tareas
         await pool.query('DELETE FROM entregas WHERE usuario_id = CAST($1 AS INTEGER)', [parseInt(usuarioId, 10)]);
 
-        // 2. Limpiamos asistencias
-        await pool.query('DELETE FROM asistencias WHERE usuario_id = CAST($1 AS INTEGER)', [parseInt(usuarioId, 10)]);
-
         // 3. Limpiamos la tabla de matriculas
         await pool.query('DELETE FROM matriculas WHERE usuario_id = CAST($1 AS INTEGER)', [parseInt(usuarioId, 10)]);
 
@@ -1636,7 +1630,6 @@ app.delete('/api/admin/limpiar_inactivos_antiguos', async (req, res) => {
         for (let alumno of inactivos) {
             const uid = alumno.usuario_id;
             await pool.query('DELETE FROM entregas WHERE usuario_id = $1', [uid]);
-            await pool.query('DELETE FROM asistencias WHERE usuario_id = $1', [uid]);
             await pool.query('DELETE FROM matriculas WHERE usuario_id = $1', [uid]);
             await pool.query('DELETE FROM estudiantes WHERE usuario_id = $1', [uid]);
             await pool.query('DELETE FROM usuarios WHERE id = $1', [uid]);

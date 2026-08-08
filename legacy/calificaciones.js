@@ -193,7 +193,7 @@ document.addEventListener('DOMContentLoaded', () => {
     filas.forEach(fila => {
         const inputPuntos = fila.querySelector('.input-puntos');
         const inputTotal = fila.querySelector('.input-total'); // 🌟 Tu input editable
-        const selectAsistencia = fila.querySelector('.select-asistencia');
+        
         const inputNota = fila.querySelector('.input-nota');
 
         if (inputNota) {
@@ -205,7 +205,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 tipo_examen: document.getElementById('selectTipoExamen').value,
                 puntos_obtenidos: parseFloat(inputPuntos.value) || 0,
                 total_puntos: parseInt(inputTotal.value, 10) || 40, // 🌟 Envíá el valor editado de la celda
-                asistencia: selectAsistencia ? selectAsistencia.value : 'Presente',
+                // asistencia: selectAsistencia ? selectAsistencia.value : 'Presente',
                 nota: parseFloat(inputNota.value) || 1
             });
         }
@@ -266,7 +266,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     const totalActual = (alumno.puntos_total && alumno.puntos_total !== 100) ? alumno.puntos_total : totalSugeridoPorDefecto;
                     
                     const notaActual = alumno.nota !== null ? alumno.nota : '';
-                    const asistenciaActual = alumno.asistencia || 'Presente';
+                    
 
                     const badgeEstado = esInactivo 
                         ? `<span style="background:#fee2e2; color:#ef4444; padding:4px 8px; border-radius:4px; font-size:0.75rem; font-weight:bold;"><i class="fas fa-lock"></i> INACTIVO</span>`
@@ -284,12 +284,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <!-- 🌟 PUNTAJE TOTAL: ¡COMPLETAMENTE EDITABLE! (Sin el atributo disabled) -->
         <input type="number" min="1" value="${totalActual}" class="input-total" style="width:75px; text-align:center;" ${campoBloqueado}>
     </td>
-    <td>
-        <select class="select-asistencia" ${campoBloqueado}>
-            <option value="Presente" ${asistenciaActual === 'Presente' ? 'selected' : ''}>Presente</option>
-            <option value="Ausente" ${asistenciaActual === 'Ausente' ? 'selected' : ''}>Ausente</option>
-        </select>
-    </td>
+    
     <td>
         <input type="number" min="1" max="5" value="${notaActual}" 
                class="input-nota" data-matricula="${alumno.matricula_id}" 
@@ -346,7 +341,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const inputNota = fila.querySelector('.input-nota');
                 const inputPuntos = fila.querySelector('.input-puntos');
                 const inputTotal = fila.querySelector('.input-total');
-                const selectAsist = fila.querySelector('.select-asistencia');
+                
                 
                 if (inputNota && !inputNota.hasAttribute('disabled')) {
                     listaCalificaciones.push({
@@ -355,7 +350,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         tipo_examen: tipoExamen,
                         puntos_obtenidos: parseInt(inputPuntos.value, 10) || 0,
                         puntos_total: parseInt(inputTotal.value, 10) || 40, // 🌟 Se guarda el valor dinámico de la celda
-                        asistencia: selectAsist.value,
+                        
                         nota: parseInt(inputNota.value, 10) || 1,
                         estado: "ACTIVO"
                     });
