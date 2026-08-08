@@ -1432,22 +1432,36 @@ app.get('/api/admin/obtener_carreras', async (req, res) => {
 // 1. OBTENER LISTADO DE MATRICULADOS EN TIEMPO REAL (CON CARRERA)
 app.get('/api/admin/obtener_matriculas', async (req, res) => {
     try {
-        const queryText = `
+        const { carrera_id, carrera_nombre } = req.query;
+
+        let queryText = `
             SELECT 
-                m.id,
+                u.cedula,
                 u.nombre AS estudiante,
-                c.nombre AS carrera,
-                TO_CHAR(m.fecha_matricula, 'DD/MM/YYYY') AS fecha,
-                m.estado
+                c.nombre AS carrera
             FROM matriculas m
             JOIN usuarios u ON m.usuario_id = u.id
             LEFT JOIN carreras c ON m.carrera_id = c.id
-            ORDER BY m.id DESC;
         `;
-        const resultado = await pool.query(queryText);
+
+        const queryParams = [];
+
+        // Filtrar según lo que elija el usuario en la interfaz
+        if (carrera_id) {
+            queryParams.push(carrera_id);
+            queryText += ` WHERE m.carrera_id = $1`;
+        } else if (carrera_nombre) {
+            queryParams.push(carrera_nombre);
+            queryText += ` WHERE c.nombre = $1`;
+        }
+
+        queryText += ` ORDER BY u.nombre ASC;`;
+
+        const resultado = await pool.query(queryText, queryParams);
         return res.json(resultado.rows);
+
     } catch (error) {
-        console.error('❌ Error al obtener matriculaciones:', error.message);
+        console.error('❌ Error al obtener estudiantes por carrera:', error.message);
         return res.status(500).json({ error: 'Error interno del servidor.' });
     }
 });
