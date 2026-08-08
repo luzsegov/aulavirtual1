@@ -386,3 +386,125 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 });
+function prepararYDescargarPDF() {
+    const selectMateria = document.getElementById('select-materia');
+    const materiaTexto = selectMateria ? selectMateria.options[selectMateria.selectedIndex]?.text : 'MATERIA';
+    
+    const selectTipoExamen = document.getElementById('select-tipo-examen');
+    const tipoExamen = selectTipoExamen ? selectTipoExamen.value : 'EXAMEN PARCIAL';
+
+    const filas = document.querySelectorAll('#tabla-alumnos-notas-body tr');
+    
+    if (filas.length === 0) {
+        alert("⚠️ No hay datos de alumnos cargados en la tabla para imprimir.");
+        return;
+    }
+
+    let filasHTML = '';
+
+    filas.forEach((fila, index) => {
+        if (fila.cells.length < 5) return;
+
+        const cedula = fila.cells[1]?.innerText.trim() || '';
+        const alumno = fila.cells[2]?.innerText.trim() || '';
+        
+        const inputPuntaje = fila.querySelector('input[type="number"]');
+        const puntajeObtenido = inputPuntaje ? inputPuntaje.value : (fila.cells[3]?.innerText.trim() || '0');
+        
+        const inputTotal = fila.cells[4]?.querySelector('input');
+        const puntajeTotal = inputTotal ? inputTotal.value : (fila.cells[4]?.innerText.trim() || '40');
+        
+        const inputCalificacion = fila.cells[5]?.querySelector('input');
+        const calificacion = inputCalificacion ? inputCalificacion.value : (fila.cells[5]?.innerText.trim() || '1');
+
+        filasHTML += `
+            <tr>
+                <td style="text-align: center;">${index + 1}</td>
+                <td style="text-align: center;">${cedula}</td>
+                <td style="text-transform: uppercase;"><strong>${alumno}</strong></td>
+                <td style="text-align: center;">${puntajeObtenido} / ${puntajeTotal}</td>
+                <td style="text-align: center; font-weight: bold; font-size: 14px;">${calificacion}</td>
+            </tr>
+        `;
+    });
+
+    const contenidoVentana = `
+        <!DOCTYPE html>
+        <html lang="es">
+        <head>
+            <meta charset="UTF-8">
+            <title>Acta de Calificaciones - IFD Santa Clara</title>
+            <style>
+                body { font-family: Arial, sans-serif; margin: 30px; color: #1e293b; }
+                .header { text-align: center; margin-bottom: 25px; border-bottom: 2px solid #003366; padding-bottom: 12px; }
+                .header h1 { margin: 0; color: #003366; font-size: 22px; text-transform: uppercase; }
+                .header h3 { margin: 6px 0 0 0; color: #475569; font-size: 15px; font-weight: normal; }
+                .info-meta { display: flex; justify-content: space-between; margin-bottom: 20px; font-size: 13px; color: #334155; }
+                table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+                th, td { border: 1px solid #cbd5e1; padding: 10px; font-size: 13px; }
+                th { background-color: #003366; color: white; text-transform: uppercase; font-size: 12px; letter-spacing: 0.5px; }
+                tr:nth-child(even) { background-color: #f8fafc; }
+                .firmas { margin-top: 70px; display: flex; justify-content: space-around; text-align: center; }
+                .linea-firma { border-top: 1px solid #000; width: 220px; padding-top: 5px; font-size: 12px; color: #334155; }
+                @media print {
+                    .no-print { display: none; }
+                    body { margin: 0; }
+                }
+            </style>
+        </head>
+        <body>
+            <div class="no-print" style="margin-bottom: 20px; text-align: right;">
+                <button onclick="window.print()" style="background: #003366; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: bold;">
+                    🖨️ Imprimir / Guardar en PDF
+                </button>
+            </div>
+
+            <div class="header">
+                <h1>IFD - SANTA CLARA</h1>
+                <h3>ACTA OFICIAL DE CALIFICACIONES</h3>
+            </div>
+
+            <div class="info-meta">
+                <div>
+                    <p style="margin: 3px 0;"><strong>Materia:</strong> ${materiaTexto}</p>
+                    <p style="margin: 3px 0;"><strong>Evaluación:</strong> ${tipoExamen}</p>
+                </div>
+                <div style="text-align: right;">
+                    <p style="margin: 3px 0;"><strong>Fecha de Emisión:</strong> ${new Date().toLocaleDateString('es-PY')}</p>
+                    <p style="margin: 3px 0;"><strong>Total Alumnos:</strong> ${filas.length}</p>
+                </div>
+            </div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 50px;">Nº</th>
+                        <th style="width: 130px;">C.I. N°</th>
+                        <th>Nombre y Apellido</th>
+                        <th style="width: 140px;">Puntaje</th>
+                        <th style="width: 110px;">Calificación</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${filasHTML}
+                </tbody>
+            </table>
+
+            <div class="firmas">
+                <div class="linea-firma">Firma del Docente</div>
+                <div class="linea-firma">Secretaría Académica</div>
+            </div>
+
+            <script>
+                window.onload = () => {
+                    setTimeout(() => { window.print(); }, 400);
+                };
+            </script>
+        </body>
+        </html>
+    `;
+
+    const ventana = window.open('', '_blank');
+    ventana.document.write(contenidoVentana);
+    ventana.document.close();
+}
